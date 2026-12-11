@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Moducase DF1801 — Interactive Stadium Display Studio</title>
+<style>
+  :root {
+    --bg: #090c12;
+    --bar: rgba(15, 21, 34, 0.94);
+    --panel: #111827;
+    --border: rgba(148, 163, 184, 0.20);
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-soft: rgba(56, 189, 248, 0.16);
+    --ok: #10b981;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--sans);
+    font-size: 12px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+  }
+  .topbar {
+    min-height: 52px;
+    background: var(--bar);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    z-index: 20;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  .brand-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: #f8fafc;
+  }
+  .brand-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 999px;
+    padding: 2px 8px;
+  }
+  .bar-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .pill-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(9, 12, 18, 0.7);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px;
+  }
+  .nav-pill {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+  .nav-pill:hover { color: #fff; background: rgba(148, 163, 184, 0.10); }
+  .nav-pill.active {
+    color: #fff;
+    background: var(--accent-soft);
+    border-color: rgba(56, 189, 248, 0.45);
+  }
+  .pnum {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .nav-pill.active .pnum { color: #e2e8f0; }
+  .pdelta {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--ok);
+    font-weight: 700;
+  }
+  .export-btn {
+    appearance: none;
+    background: rgba(30, 41, 59, 0.85);
+    border: 1px solid var(--border);
+    color: var(--fg);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .export-btn:hover { border-color: var(--accent); color: #fff; }
+  .stage {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    width: 100%;
+  }
+  .pane {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .pane-twin,
+  .pane-audit {
+    border-right: 0;
+  }
+  .app[data-view="twin"] .pane-twin,
+  .app[data-view="audit"] .pane-audit {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 2;
+  }
+  .app[data-view="twin"] .pane-audit,
+  .app[data-view="audit"] .pane-twin {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 1;
+  }
+  iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: var(--bg);
+  }
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(4, 7, 13, 0.72);
+    backdrop-filter: blur(6px);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%;
+    max-width: 440px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .modal-title { font-size: 14px; font-weight: 700; color: #f8fafc; }
+  .modal-close {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .dl-list { display: flex; flex-direction: column; gap: 8px; }
+  .dl-link {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: rgba(15, 23, 42, 0.75);
+    color: var(--fg);
+    text-decoration: none;
+    transition: border-color 0.14s ease;
+  }
+  .dl-link:hover { border-color: var(--accent); color: #fff; }
+  .dl-sub { font-family: var(--mono); font-size: 10px; color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="app" id="app-root" data-view="twin">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-title">Moducase DF1801 Stadium Studio</span>
+      <span class="brand-tag">ES20 · BCW 2-Pc · 4" Riser</span>
+    </div>
+
+    <div class="bar-group">
+      <div class="pill-row" id="site-layouts"></div>
+    </div>
+
+    <div class="bar-group">
+      <div class="pill-row" id="site-views">
+        <button type="button" class="nav-pill" data-view="twin">3D Twin</button>
+        <button type="button" class="nav-pill" data-view="audit">Optical Audit</button>
+      </div>
+      <button type="button" class="export-btn" id="btn-exports">Exports ⬇</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <section class="pane pane-twin">
+      <iframe id="frame-twin" title="Moducase DF1801 3D Digital Twin"></iframe>
+    </section>
+    <section class="pane pane-audit">
+      <iframe id="frame-audit" title="Moducase DF1801 Optical &amp; Cross-Section Audit"></iframe>
+    </section>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="exports-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">Geometry &amp; Spec Exports</div>
+      <button type="button" class="modal-close" id="btn-close-exports">×</button>
+    </div>
+    <div class="dl-list">
+      <a class="dl-link" href="./downloads/general_dimensions_summary.md" download="general_dimensions_summary.md">
+        <span>General Dimensions &amp; Cord Notches (.md)</span>
+        <span class="dl-sub">Download</span>
+      </a>
+      <a class="dl-link" href="./downloads/balanced_amphitheater.obj" download="balanced_amphitheater.obj">
+        <span>Balanced Amphitheater Reference Mesh (.obj)</span>
+        <span class="dl-sub">Download</span>
+      </a>
+      <a class="dl-link" href="./downloads/front_peak_max.obj" download="front_peak_max.obj">
+        <span>Front Peak Max Reference Mesh (.obj)</span>
+        <span class="dl-sub">Download</span>
+      </a>
+      <a class="dl-link" href="./downloads/layouts.json" download="layouts.json">
+        <span>Certified Optical Layouts (.json)</span>
+        <span class="dl-sub">Download</span>
+      </a>
+      <a class="dl-link" href="./twin.html" target="_blank" rel="noopener">
+        <span>Open Fullscreen 3D Twin</span>
+        <span class="dl-sub">New Tab ↗</span>
+      </a>
+      <a class="dl-link" href="./audit.html" target="_blank" rel="noopener">
+        <span>Open Standalone Optical Audit</span>
+        <span class="dl-sub">New Tab ↗</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<script id="site-payload" type="application/json">{"layout_order":["baseline","under_shelf_clean","balanced_amphitheater","front_peak_max"],"short_labels":{"baseline":"Baseline","under_shelf_clean":"Under-Shelf Clean","balanced_amphitheater":"Balanced","front_peak_max":"Front Peak Max"},"labels":{"baseline":"Baseline","under_shelf_clean":"Under-Shelf Clean","balanced_amphitheater":"Balanced Amphitheater","front_peak_max":"Front Peak Max"},"default_layout":"baseline","summaries":{"baseline":{"total_cards":146,"delta_vs_baseline":0,"max_default_occlusion_pct":64.1,"min_visible_lit_pct":55.8},"under_shelf_clean":{"total_cards":156,"delta_vs_baseline":10,"max_default_occlusion_pct":20.0,"min_visible_lit_pct":100.0},"balanced_amphitheater":{"total_cards":176,"delta_vs_baseline":30,"max_default_occlusion_pct":24.9,"min_visible_lit_pct":100.0},"front_peak_max":{"total_cards":198,"delta_vs_baseline":52,"max_default_occlusion_pct":31.1,"min_visible_lit_pct":100.0}}}</script>
+<script>
+(function () {
+  const DATA = JSON.parse(document.getElementById("site-payload").textContent);
+
+  function readHash() {
+    const raw = (window.location.hash || "").replace(/^#/, "");
+    return new URLSearchParams(raw);
+  }
+
+  const hashParams = readHash();
+  const hLayout = hashParams.get("layout");
+  const hView = hashParams.get("view");
+
+  let activeLayout = (hLayout && DATA.summaries[hLayout])
+    ? hLayout
+    : (DATA.summaries[DATA.default_layout] ? DATA.default_layout : DATA.layout_order[0]);
+  let activeView = hView === "audit" ? "audit" : "twin";
+
+  const appRoot = document.getElementById("app-root");
+  const frameTwin = document.getElementById("frame-twin");
+  const frameAudit = document.getElementById("frame-audit");
+
+  function syncHash() {
+    const next = `#layout=${encodeURIComponent(activeLayout)}&view=${encodeURIComponent(activeView)}`;
+    if (window.location.hash !== next) {
+      history.replaceState(null, "", next);
+    }
+  }
+
+  function renderNav() {
+    const host = document.getElementById("site-layouts");
+    host.innerHTML = DATA.layout_order.map((lid) => {
+      const s = DATA.summaries[lid];
+      if (!s) return "";
+      const d = s.delta_vs_baseline;
+      const dBadge = d > 0 ? `<span class="pdelta">+${d}</span>` : "";
+      return `<button type="button" class="nav-pill${lid === activeLayout ? " active" : ""}" data-lid="${lid}">`
+        + `<span>${DATA.short_labels[lid] || lid}</span>`
+        + `<span class="pnum">${s.total_cards}</span>${dBadge}</button>`;
+    }).join("");
+
+    host.querySelectorAll(".nav-pill").forEach((btn) => {
+      btn.addEventListener("click", () => setLayout(btn.dataset.lid, "shell"));
+    });
+
+    appRoot.setAttribute("data-view", activeView);
+    document.querySelectorAll("#site-views .nav-pill").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.view === activeView);
+    });
+  }
+
+  function postTwinActiveState() {
+    if (frameTwin.contentWindow) {
+      frameTwin.contentWindow.postMessage({ type: "moducase:setActive", active: activeView === "twin" }, "*");
+    }
+  }
+
+  function postLayoutToFrames() {
+    const msg = { type: "moducase:setLayout", layoutId: activeLayout };
+    if (frameTwin.contentWindow) frameTwin.contentWindow.postMessage(msg, "*");
+    if (frameAudit.contentWindow) frameAudit.contentWindow.postMessage(msg, "*");
+  }
+
+  function setLayout(lid, source) {
+    if (!DATA.summaries[lid]) return;
+    activeLayout = lid;
+    renderNav();
+    syncHash();
+    if (source === "shell") {
+      postLayoutToFrames();
+    } else if (source === "twin" && frameAudit.contentWindow) {
+      frameAudit.contentWindow.postMessage({ type: "moducase:setLayout", layoutId: activeLayout }, "*");
+    } else if (source === "audit" && frameTwin.contentWindow) {
+      frameTwin.contentWindow.postMessage({ type: "moducase:setLayout", layoutId: activeLayout }, "*");
+    }
+  }
+
+  document.querySelectorAll("#site-views .nav-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const nextView = btn.dataset.view;
+      if (nextView === activeView) return;
+      activeView = nextView;
+      renderNav();
+      syncHash();
+      postTwinActiveState();
+    });
+  });
+
+  window.addEventListener("message", (ev) => {
+    const d = ev.data;
+    if (!d || d.type !== "moducase:layoutChanged" || !d.layoutId) return;
+    const src = ev.source === frameTwin.contentWindow ? "twin"
+      : (ev.source === frameAudit.contentWindow ? "audit" : "shell");
+    if (d.layoutId !== activeLayout) {
+      setLayout(d.layoutId, src);
+    }
+  });
+
+  const modal = document.getElementById("exports-modal");
+  document.getElementById("btn-exports").addEventListener("click", () => modal.classList.add("open"));
+  document.getElementById("btn-close-exports").addEventListener("click", () => modal.classList.remove("open"));
+  modal.addEventListener("click", (ev) => {
+    if (ev.target === modal) modal.classList.remove("open");
+  });
+
+  renderNav();
+  syncHash();
+  frameTwin.addEventListener("load", () => {
+    postLayoutToFrames();
+    postTwinActiveState();
+  });
+  frameAudit.addEventListener("load", postLayoutToFrames);
+  frameTwin.src = `./twin.html?embed=1&layout=${encodeURIComponent(activeLayout)}${activeView === "audit" ? "&hidden=1" : ""}`;
+  frameAudit.src = `./audit.html?embed=1&layout=${encodeURIComponent(activeLayout)}`;
+})();
+</script>
+</body>
+</html>

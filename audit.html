@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Moducase DF1801 Optical &amp; Density Audit</title>
+<style>
+  :root {
+    --fg: var(--foreground, #e5e7eb);
+    --fg-muted: var(--muted-foreground, #94a3b8);
+    --surface: var(--card, rgba(24, 30, 42, 0.72));
+    --surface-2: var(--secondary, rgba(35, 44, 61, 0.75));
+    --line: var(--border, rgba(148, 163, 184, 0.22));
+    --brand: var(--primary, #38bdf8);
+    --hi: var(--accent-surface, color-mix(in srgb, var(--accent, #38bdf8) 18%, transparent));
+    --bad: var(--destructive, #ef4444);
+    --warn: var(--warning, #f59e0b);
+    --ok: var(--success, #10b981);
+    --c1: var(--chart-1, #38bdf8);
+    --c2: var(--chart-2, #6366f1);
+    --c3: var(--chart-3, #10b981);
+    --c4: var(--chart-4, #f59e0b);
+    --c5: var(--chart-5, #ec4899);
+    --c6: var(--chart-6, #a855f7);
+    --rad: var(--radius, 8px);
+    --sans: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif);
+    --mono: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, monospace);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    color: var(--fg);
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+  .dash {
+    width: 100%;
+    max-width: 728px;
+    margin: 0 auto;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .tab-btn {
+    appearance: none;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--fg);
+    border-radius: var(--rad);
+    padding: 7px 8px;
+    cursor: pointer;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-family: var(--sans);
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .tab-btn:hover { border-color: var(--brand); }
+  .tab-btn.active {
+    border-color: var(--brand);
+    background: var(--hi);
+    box-shadow: inset 0 0 0 1px var(--brand);
+  }
+  .tab-name {
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tab-sub {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--fg-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .kpi-box {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--rad);
+    padding: 8px 10px;
+  }
+  .kpi-lbl {
+    font-size: 10px;
+    color: var(--fg-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .kpi-val {
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 700;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi-note {
+    font-size: 10px;
+    color: var(--fg-muted);
+    margin-top: 1px;
+  }
+  .zone-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .zone-pill {
+    flex: 1 1 110px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--rad);
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  .zone-pill .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .zone-pill .zlbl {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--fg-muted);
+    white-space: nowrap;
+  }
+  .zone-pill .zval {
+    font-family: var(--mono);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .card-block {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--rad);
+    padding: 10px 12px;
+  }
+  .block-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .block-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+  .block-meta {
+    font-size: 10px;
+    color: var(--fg-muted);
+    font-family: var(--mono);
+  }
+  .svg-responsive {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+  th {
+    text-align: left;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--fg-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 6px 6px;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  th.num, td.num { text-align: right; font-family: var(--mono); }
+  td {
+    padding: 5px 6px;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--surface-2); }
+  .pill {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 99px;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .pill-ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 15%, transparent); }
+  .pill-warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+  .pill-bad { color: var(--bad); background: color-mix(in srgb, var(--bad) 16%, transparent); }
+  .delta-pos { color: var(--ok); font-weight: 700; }
+  .delta-neg { color: var(--bad); font-weight: 700; }
+  .delta-zero { color: var(--fg-muted); }
+  .bar-row { cursor: pointer; }
+  @media (max-width: 540px) {
+    .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+<style id="standalone-site-theme">
+  :root {
+    --background: #090c12;
+    --foreground: #f1f5f9;
+    --muted-foreground: #94a3b8;
+    --card: rgba(18, 24, 38, 0.92);
+    --secondary: rgba(30, 41, 59, 0.85);
+    --border: rgba(148, 163, 184, 0.20);
+    --primary: #38bdf8;
+    --accent: #38bdf8;
+    --accent-surface: rgba(56, 189, 248, 0.16);
+    --destructive: #ef4444;
+    --warning: #f59e0b;
+    --success: #10b981;
+    --chart-1: #38bdf8;
+    --chart-2: #6366f1;
+    --chart-3: #10b981;
+    --chart-4: #f59e0b;
+    --chart-5: #ec4899;
+    --chart-6: #a855f7;
+    --radius: 10px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  }
+  html, body {
+    background: radial-gradient(circle at 50% 0%, #131b2e 0%, #090c12 72%);
+    color: #f1f5f9;
+    min-height: 100%;
+    padding: 18px 18px 36px;
+  }
+  .dash { max-width: 780px; }
+</style>
+</head>
+<body>
+<div class="dash">
+  <div class="tabs" id="layout-tabs" role="tablist"></div>
+
+  <div class="kpi-strip" id="kpi-strip"></div>
+
+  <div class="zone-pills" id="zone-pills"></div>
+
+  <div class="card-block">
+    <div class="block-head">
+      <div class="block-title">Card Density Comparison by Zone</div>
+      <div class="block-meta">Click any bar to switch active layout · Baseline dashed at 146</div>
+    </div>
+    <div id="bar-chart-host"></div>
+  </div>
+
+  <div class="card-block">
+    <div class="block-head">
+      <div class="block-title">Middle DF120 Side Cross-Section (14.0" / 355.6 mm Shelf Rail)</div>
+      <div class="block-meta" id="mid-meta">Eye 64.5"@40" · 4" Riser · 90° LED · Statues to scale</div>
+    </div>
+    <div id="svg-middle-host"></div>
+  </div>
+
+  <div class="card-block">
+    <div class="block-head">
+      <div class="block-title">Top DF120 Side Cross-Section (10.625" / 269.875 mm Shelf Rail)</div>
+      <div class="block-meta" id="top-meta">Eye 64.5"@40" · 4" Riser · Left Upper Figures X=600–1140</div>
+    </div>
+    <div id="svg-top-host"></div>
+  </div>
+
+  <div class="card-block">
+    <div class="block-head">
+      <div class="block-title">Per-Tier Optical &amp; Geometry Audit</div>
+      <div class="block-meta" id="table-meta">Pro-Mold ES20 · BCW 2-Piece Stands · Standing 64.5"@40"</div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Zone</th>
+            <th>Tier</th>
+            <th class="num">Y</th>
+            <th class="num">Z</th>
+            <th class="num">Tread</th>
+            <th class="num">Tilt</th>
+            <th class="num">Cards</th>
+            <th class="num">Occ %</th>
+            <th class="num">Lit %</th>
+          </tr>
+        </thead>
+        <tbody id="tier-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script id="dash-payload" type="application/json">{"spec":{"model":"Moducase DF1801 (3x DF60 + 3x DF120 stacked wall)","base_riser_mm":101.6,"external_mm":{"width":1800.0,"depth":600.0,"depth_with_front_lip":608.0,"height":1950.0,"base_riser_mm":101.6,"height_with_riser":2051.6},"df60_x_range":[0.0,560.0],"df120_x_range":[600.0,1760.0],"mullion_x_range":[560.0,600.0],"total_width_mm":1760.0,"depth_mm":560.0,"ceiling_mm":610.0,"floors_mm":{"bottom":121.6,"middle":771.6,"top":1421.6},"shelves":{"middle_df60":{"y_front_mm":275.35,"bottom_z_mm":355.6,"rim_mm":25.0,"top_z_mm":380.6,"depth_mm":290.0,"acrylic_mm":5.0,"user_in":null},"middle_df120":{"y_front_mm":275.35,"bottom_z_mm":355.6,"rim_mm":25.0,"top_z_mm":380.6,"depth_mm":290.0,"acrylic_mm":5.0,"user_in":14.0},"top_df120":{"y_front_mm":275.35,"bottom_z_mm":269.875,"rim_mm":25.0,"top_z_mm":294.875,"depth_mm":290.0,"acrylic_mm":5.0,"user_in":10.625}},"led":{"y_mm":15.0,"z_mm":600.0,"beam_angle_deg":90.0,"gap_x_mm":[550.0,610.0]},"holder":{"width_mm":73.025,"height_mm":110.871,"thickness_mm":8.128},"stand":{"width_mm":42.86,"height_mm":53.98,"footprint_depth_mm":{"steep_80_85deg":24.0,"steep_75_79deg":28.0,"mid_70_74deg":34.0,"mid_60_69deg":42.0,"shallow_50_59deg":47.0,"shallow_45_49deg":50.8}},"eye":{"height_mm":1638.3,"height_range_mm":[1587.5,1689.1],"distance_y_mm":-1016.0,"distance_range_y_mm":[-1168.4,-863.6]},"target_occ_pct":25.0,"hard_max_occ_pct":31.25,"baseline_counts":{"middle_df60_deck":25,"middle_df120_deck":51,"middle_upper_shelf":14,"top_df120_deck":45,"top_df120_upper_shelf":11,"total":146},"top_upper_figures_x_range":[600.0,1140.0]},"layout_order":["baseline","under_shelf_clean","balanced_amphitheater","front_peak_max"],"zone_order":["middle_df60_deck","middle_df120_deck","middle_upper_shelf","top_df120_deck","top_df120_upper_shelf"],"zone_labels":{"middle_df60_deck":"Mid DF60","middle_df120_deck":"Mid DF120","middle_upper_shelf":"Mid Shelf","top_df120_deck":"Top Deck","top_df120_upper_shelf":"Top Shelf"},"short_labels":{"baseline":"Baseline","under_shelf_clean":"Under-Shelf Clean","balanced_amphitheater":"Balanced","front_peak_max":"Front Peak Max"},"layouts":{"baseline":{"label":"Baseline","summary":{"total_cards":146,"delta_vs_baseline":0,"by_zone":{"middle_df60_deck":25,"middle_df120_deck":51,"middle_upper_shelf":14,"top_df120_deck":45,"top_df120_upper_shelf":11},"max_default_occlusion_pct":64.14255073450093,"full_default_occlusion_pct":64.14255073450093,"min_visible_lit_pct":55.78810584288454},"statues":[{"id":"charizard","level":"middle","x_mm":1653.4,"y_mm":440.7,"z_mm":0,"base_diameter_mm":152.4,"base_height_mm":115.0,"canopy_w_mm":203.2,"canopy_d_mm":228.6,"height_mm":330.2,"color":"#f97316","glow_color":"#ff6a00"},{"id":"blastoise","level":"middle","x_mm":732.0,"y_mm":428.0,"z_mm":0,"base_diameter_mm":152.4,"base_height_mm":120.0,"canopy_w_mm":254.0,"canopy_d_mm":254.0,"height_mm":292.1,"color":"#3b82f6","glow_color":"#60a5fa"},{"id":"gengar_mini","level":"middle","x_mm":1712.5,"y_mm":317.85,"z_mm":380.6,"base_diameter_mm":0,"base_height_mm":0,"canopy_w_mm":85.0,"canopy_d_mm":85.0,"height_mm":95.0,"color":"#a855f7","glow_color":"#a855f7"},{"id":"venusaur","level":"middle","x_mm":132.0,"y_mm":428.0,"z_mm":0,"base_diameter_mm":152.4,"base_height_mm":110.0,"canopy_w_mm":254.0,"canopy_d_mm":254.0,"height_mm":304.8,"color":"#10b981","glow_color":"#22c55e"},{"id":"bulbasaur_mini","level":"middle","x_mm":47.5,"y_mm":317.85,"z_mm":380.6,"base_diameter_mm":0,"base_height_mm":0,"canopy_w_mm":85.0,"canopy_d_mm":85.0,"height_mm":90.0,"color":"#34d399","glow_color":"#34d399"},{"id":"top_df120_upper_figures","level":"top","x_mm":870.0,"y_mm":417.675,"z_mm":294.875,"base_diameter_mm":0.0,"base_height_mm":0.0,"canopy_w_mm":540.0,"canopy_d_mm":284.65,"height_mm":315.125,"color":"#64748b","glow_color":"#94a3b8"}],"riser_banks":[{"id":"middle_df60_deck_b0","level":"middle","zone":"middle_df60_deck","x_min_mm":8.987499999999997,"x_max_mm":314.9875,"base_z_mm":0.0,"steps":[{"tier":0,"y_front_mm":20.0,"y_back_mm":113.34906,"z_top_mm":0.0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":93.34906},{"tier":1,"y_front_mm":113.34906,"y_back_mm":208.69812,"z_top_mm":16.63065,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":93.34906},{"tier":2,"y_front_mm":208.69812,"y_back_mm":306.04717999999997,"z_top_mm":72.06615,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":95.34905999999998}],"cord_notches":[{"statue":"venusaur","x_center_mm":132.0,"width_mm":12.0,"height_mm":8.0,"y_from_mm":113.34906,"y_to_mm":306.04717999999997,"z_mm":0.0}]},{"id":"middle_df60_deck_b1","level":"middle","zone":"middle_df60_deck","x_min_mm":314.9875,"x_max_mm":388.0125,"base_z_mm":0.0,"steps":[{"tier":0,"y_front_mm":20.0,"y_back_mm":113.34906,"z_top_mm":0.0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":93.34906},{"tier":1,"y_front_mm":113.34906,"y_back_mm":208.69812,"z_top_mm":16.63065,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":93.34906},{"tier":2,"y_front_mm":208.69812,"y_back_mm":304.04717999999997,"z_top_mm":72.06615,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":93.34905999999998},{"tier":3,"y_front_mm":304.04717999999997,"y_back_mm":399.39624,"z_top_mm":116.41455,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":93.34906000000001},{"tier":4,"y_front_mm":399.39624,"y_back_mm":496.7453,"z_top_mm":137.48004,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":95.34906000000001}],"cord_notches":[]},{"id":"middle_df60_deck_b2","level":"middle","zone":"middle_df60_deck","x_min_mm":388.0125,"x_max_mm":541.0125,"base_z_mm":0.0,"steps":[{"tier":0,"y_front_mm":20.0,"y_back_mm":113.34906,"z_top_mm":0.0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":93.34906},{"tier":1,"y_front_mm":113.34906,"y_back_mm":208.69812,"z_top_mm":16.63065,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":93.34906},{"tier":2,"y_front_mm":208.69812,"y_back_mm":304.04717999999997,"z_top_mm":72.06615,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":93.34905999999998},{"tier":3,"y_front_mm":304.04717999999997,"y_back_mm":401.39624,"z_top_mm":116.41455,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":95.34906000000001}],"cord_notches":[]},{"id":"middle_df120_deck_b0","level":"middle","zone":"middle_df120_deck","x_min_mm":612.9875,"x_max_mm":918.9875,"base_z_mm":0.0,"steps":[{"tier":0,"y_front_mm":20.0,"y_back_mm":113.34906,"z_top_mm":0.0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":93.34906},{"tier":1,"y_front_mm":113.34906,"y_back_mm":208.69812,"z_top_mm":16.63065,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":93.34906},{"tier":2,"y_front_mm":208.69812,"y_back_mm":306.04717999999997,"z_top_mm":72.06615,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":95.34905999999998}],"cord_notches":[{"statue":"blastoise","x_center_mm":732.0,"width_mm":12.0,"height_mm":8.0,"y_from_mm":113.34906,"y_to_mm":306.04717999999997,"z_mm":0.0}]},{"id":"middle_df120_deck_b1","level":"middle","zone":"middle_df120_deck","x_min_mm":918.9875,"x_max_mm":1374.5125,"base_z_mm":0.0,"steps":[{"tier":0,"y_front_mm":20.0,"y_back_mm":113.34906,"z_top_mm":0.0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":93.34906},{"tier":1,"y_front_mm":113.34906,"y_back_mm":208.69812,"z_top_mm":16.63065,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":93.34906},{"tier":2,"y_front_mm":208.69812,"y_back_mm":304.04717999999997,"z_top_mm":72.06615,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":93.34905999999998},{"tier":3,"y_front_mm":304.04717999999997,"y_back_mm":401.39624,"z_top_mm":116.41455,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":95.34906000000001}],"cord_notches":[]},{"id":"middle_df120_deck_b2","level":"middle","zone":"middle_df120_deck","x_min_mm":1374.5125,"x_max_mm":1757.0125,"base_z_mm":0.0,"steps":[{"tier":0,"y_front_mm":20.0,"y_back_mm":113.34906,"z_top_mm":0.0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":93.34906},{"tier":1,"y_front_mm":113.34906,"y_back_mm":208.69812,"z_top_mm":16.63065,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":93.34906},{"tier":2,"y_front_mm":208.69812,"y_back_mm":306.04717999999997,"z_top_mm":72.06615,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":95.34905999999998}],"cord_notches":[{"statue":"charizard","x_center_mm":1653.4,"width_mm":12.0,"height_mm":8.0,"y_from_mm":113.34906,"y_to_mm":306.04717999999997,"z_mm":0.0}]},{"id":"middle_upper_shelf_df120_b0","level":"middle","zone":"middle_upper_shelf","x_min_mm":612.9875,"x_max_mm":1298.0125,"base_z_mm":380.6,"steps":[{"tier":0,"y_front_mm":280.35,"y_back_mm":391.221,"z_top_mm":380.6,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":110.87099999999998}],"cord_notches":[]},{"id":"middle_upper_shelf_df60_b0","level":"middle","zone":"middle_upper_shelf","x_min_mm":161.9875,"x_max_mm":541.0125,"base_z_mm":380.6,"steps":[{"tier":0,"y_front_mm":280.35,"y_back_mm":391.221,"z_top_mm":380.6,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":110.87099999999998}],"cord_notches":[]},{"id":"top_df120_deck_b0","level":"top","zone":"top_df120_deck","x_min_mm":612.9875,"x_max_mm":1757.0125,"base_z_mm":0.0,"steps":[{"tier":0,"y_front_mm":20.0,"y_back_mm":113.34906,"z_top_mm":0.0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":93.34906},{"tier":1,"y_front_mm":113.34906,"y_back_mm":208.69812,"z_top_mm":16.63065,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":93.34906},{"tier":2,"y_front_mm":208.69812,"y_back_mm":306.04717999999997,"z_top_mm":72.06615,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":95.34905999999998}],"cord_notches":[]},{"id":"top_df120_upper_shelf_b0","level":"top","zone":"top_df120_upper_shelf","x_min_mm":1145.7375,"x_max_mm":1371.7625,"base_z_mm":294.875,"steps":[{"tier":0,"y_front_mm":280.35,"y_back_mm":389.221,"z_top_mm":294.875,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":108.87099999999998},{"tier":1,"y_front_mm":389.221,"y_back_mm":502.092,"z_top_mm":353.63663,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":110.87099999999998}],"cord_notches":[]},{"id":"top_df120_upper_shelf_b1","level":"top","zone":"top_df120_upper_shelf","x_min_mm":1371.7625,"x_max_mm":1754.2625,"base_z_mm":294.875,"steps":[{"tier":0,"y_front_mm":280.35,"y_back_mm":391.221,"z_top_mm":294.875,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":110.87099999999998}],"cord_notches":[]}],"shadow_planes":[{"level":"middle","y_start_mm":275.35,"z_start_mm":355.6,"y_end_mm":560.0,"z_end_mm":88.38870750912236,"led_y_mm":15.0,"led_z_mm":600.0},{"level":"top","y_start_mm":275.35,"z_start_mm":269.875,"y_end_mm":560.0,"z_end_mm":-91.0625120030727,"led_y_mm":15.0,"led_z_mm":600.0}]},"under_shelf_clean":{"label":"Under Shelf Clean","summary":{"total_cards":156,"delta_vs_baseline":10,"by_zone":{"middle_df60_deck":20,"middle_df120_deck":49,"middle_upper_shelf":18,"top_df120_deck":45,"top_df120_upper_shelf":24},"max_default_occlusion_pct":19.976336760035082,"full_default_occlusion_pct":19.976336760035082,"min_visible_lit_pct":100.0},"statues":[{"id":"charizard","level":"middle","x_mm":1653.4,"y_mm":440.7,"z_mm":0,"base_diameter_mm":152.4,"base_height_mm":115.0,"canopy_w_mm":203.2,"canopy_d_mm":228.6,"height_mm":330.2,"color":"#f97316","glow_color":"#ff6a00"},{"id":"blastoise","level":"middle","x_mm":732.0,"y_mm":428.0,"z_mm":0,"base_diameter_mm":152.4,"base_height_mm":120.0,"canopy_w_mm":254.0,"canopy_d_mm":254.0,"height_mm":292.1,"color":"#3b82f6","glow_color":"#60a5fa"},{"id":"gengar_mini","level":"middle","x_mm":1712.5,"y_mm":317.85,"z_mm":380.6,"base_diameter_mm":0,"base_height_mm":0,"canopy_w_mm":85.0,"canopy_d_mm":85.0,"height_mm":95.0,"color":"#a855f7","glow_color":"#a855f7"},{"id":"venusaur","level":"middle","x_mm":132.0,"y_mm":428.0,"z_mm":0,"base_diameter_mm":152.4,"base_height_mm":110.0,"canopy_w_mm":254.0,"canopy_d_mm":254.0,"height_mm":304.8,"color":"#10b981","glow_color":"#22c55e"},{"id":"bulbasaur_mini","level":"middle","x_mm":47.5,"y_mm":317.85,"z_mm":380.6,"base_diameter_mm":0,"base_height_mm":0,"canopy_w_mm":85.0,"canopy_d_mm":85.0,"height_mm":90.0,"color":"#34d399","glow_color":"#34d399"},{"id":"top_df120_upper_figures","level":"top","x_mm":870.0,"y_mm":417.675,"z_mm":294.875,"base_diameter_mm":0.0,"base_height_mm":0.0,"canopy_w_mm":540.0,"canopy_d_mm":284.65,"height_mm":315.125,"color":"#64748b","glow_color":"#94a3b8"}],"riser_banks":[{"id":"middle_df60_deck_b0","level":"middle","zone":"middle_df60_deck","x_min_mm":8.987499999999997,"x_max_mm":314.9875,"base_z_mm":0.0,"steps":[{"tier":0,"y_front_mm":20.0,"y_back_mm":107.0,"z_top_mm":0.0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":87.0},{"tier":1,"y_front_mm":107.0,"y_back_mm":186.0,"z_top_mm":46.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":77.0}],"cord_notches":[{"statue":"venusaur","x_center_mm":132.0,"width_mm":12.0,"height_mm":8.0,"y_from_mm":107.0,"y_to_mm":186.0,"z_mm":0.0}]},{"id":"middle_df60_deck_b1","level":"middle","zone":"middle_df60_deck","x_min_mm":314.9875,"x_max_mm":541.0125,"base_z_mm":0.0,"steps":[{"tier":0,"y_front_mm":20.0,"y_back_mm":107.0,"z_top_mm":0.0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":87.0},{"tier":1,"y_front_mm":107.0,"y_back_mm":186.0,"z_top_mm":46.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":77.0},{"tier":2,"y_front_mm":186.0,"y_back_mm":385.0,"z_top_mm":102.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":197.0},{"tier":3,"y_front_mm":385.0,"y_back_mm":423.0,"z_top_mm":107.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":36.0}],"cord_notches":[]},{"id":"middle_df120_deck_b0","level":"middle","zone":"middle_df120_deck","x_min_mm":612.9875,"x_max_mm":918.9875,"base_z_mm":0,"steps":[{"tier":0,"y_front_mm":16.25,"y_back_mm":120.25,"z_top_mm":0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":104.0},{"tier":1,"y_front_mm":120.25,"y_back_mm":228.25,"z_top_mm":35,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":106.0}],"cord_notches":[{"statue":"blastoise","x_center_mm":732.0,"width_mm":12.0,"height_mm":8.0,"y_from_mm":120.25,"y_to_mm":228.25,"z_mm":0}]},{"id":"middle_df120_deck_b1","level":"middle","zone":"middle_df120_deck","x_min_mm":918.9875,"x_max_mm":1527.5125,"base_z_mm":0,"steps":[{"tier":0,"y_front_mm":16.25,"y_back_mm":120.25,"z_top_mm":0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":104.0},{"tier":1,"y_front_mm":120.25,"y_back_mm":226.25,"z_top_mm":35,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":104.0},{"tier":2,"y_front_mm":226.25,"y_back_mm":332.25,"z_top_mm":76,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":104.0},{"tier":3,"y_front_mm":332.25,"y_back_mm":440.25,"z_top_mm":122,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":106.0}],"cord_notches":[]},{"id":"middle_df120_deck_b2","level":"middle","zone":"middle_df120_deck","x_min_mm":1527.5125,"x_max_mm":1757.0125,"base_z_mm":0,"steps":[{"tier":0,"y_front_mm":16.25,"y_back_mm":120.25,"z_top_mm":0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":104.0},{"tier":1,"y_front_mm":120.25,"y_back_mm":226.25,"z_top_mm":35,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":104.0},{"tier":2,"y_front_mm":226.25,"y_back_mm":334.25,"z_top_mm":76,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":106.0}],"cord_notches":[{"statue":"charizard","x_center_mm":1653.4,"width_mm":12.0,"height_mm":8.0,"y_from_mm":120.25,"y_to_mm":334.25,"z_mm":0}]},{"id":"middle_upper_shelf_df120_b0","level":"middle","zone":"middle_upper_shelf","x_min_mm":612.9875,"x_max_mm":1604.0125,"base_z_mm":380.6,"steps":[{"tier":0,"y_front_mm":280.35,"y_back_mm":336.15000000000003,"z_top_mm":380.6,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":55.80000000000001}],"cord_notches":[]},{"id":"middle_upper_shelf_df60_b0","level":"middle","zone":"middle_upper_shelf","x_min_mm":161.9875,"x_max_mm":541.0125,"base_z_mm":380.6,"steps":[{"tier":0,"y_front_mm":280.35,"y_back_mm":336.15000000000003,"z_top_mm":380.6,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":55.80000000000001}],"cord_notches":[]},{"id":"top_df120_deck_b0","level":"top","zone":"top_df120_deck","x_min_mm":612.9875,"x_max_mm":1757.0125,"base_z_mm":0.0,"steps":[{"tier":0,"y_front_mm":20.0,"y_back_mm":107.0,"z_top_mm":0.0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":87.0},{"tier":1,"y_front_mm":107.0,"y_back_mm":276.0,"z_top_mm":64.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":167.0},{"tier":2,"y_front_mm":276.0,"y_back_mm":304.0,"z_top_mm":131.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":26.0}],"cord_notches":[]},{"id":"top_df120_upper_shelf_b0","level":"top","zone":"top_df120_upper_shelf","x_min_mm":1145.7375,"x_max_mm":1754.2625,"base_z_mm":294.875,"steps":[{"tier":0,"y_front_mm":280.35,"y_back_mm":356.35,"z_top_mm":294.875,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":76.0},{"tier":1,"y_front_mm":356.35,"y_back_mm":434.35,"z_top_mm":370.875,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":76.0},{"tier":2,"y_front_mm":434.35,"y_back_mm":514.35,"z_top_mm":453.875,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":78.0}],"cord_notches":[]}],"shadow_planes":[{"level":"middle","y_start_mm":275.35,"z_start_mm":355.6,"y_end_mm":560.0,"z_end_mm":88.38870750912236,"led_y_mm":15.0,"led_z_mm":600.0},{"level":"top","y_start_mm":275.35,"z_start_mm":269.875,"y_end_mm":560.0,"z_end_mm":-91.0625120030727,"led_y_mm":15.0,"led_z_mm":600.0}]},"balanced_amphitheater":{"label":"Balanced Amphitheater","summary":{"total_cards":176,"delta_vs_baseline":30,"by_zone":{"middle_df60_deck":23,"middle_df120_deck":58,"middle_upper_shelf":18,"top_df120_deck":53,"top_df120_upper_shelf":24},"max_default_occlusion_pct":24.94497391737199,"full_default_occlusion_pct":24.94497391737199,"min_visible_lit_pct":100.0},"statues":[{"id":"charizard","level":"middle","x_mm":1653.4,"y_mm":339.52587556251234,"z_mm":0,"base_diameter_mm":152.4,"base_height_mm":115.0,"canopy_w_mm":203.2,"canopy_d_mm":228.6,"height_mm":330.2,"color":"#f97316","glow_color":"#ff6a00"},{"id":"blastoise","level":"middle","x_mm":732.0,"y_mm":428.0,"z_mm":0,"base_diameter_mm":152.4,"base_height_mm":120.0,"canopy_w_mm":254.0,"canopy_d_mm":254.0,"height_mm":292.1,"color":"#3b82f6","glow_color":"#60a5fa"},{"id":"gengar_mini","level":"middle","x_mm":1712.5,"y_mm":317.85,"z_mm":380.6,"base_diameter_mm":0,"base_height_mm":0,"canopy_w_mm":85.0,"canopy_d_mm":85.0,"height_mm":95.0,"color":"#a855f7","glow_color":"#a855f7"},{"id":"venusaur","level":"middle","x_mm":132.0,"y_mm":403.70175112502454,"z_mm":0,"base_diameter_mm":152.4,"base_height_mm":110.0,"canopy_w_mm":254.0,"canopy_d_mm":254.0,"height_mm":304.8,"color":"#10b981","glow_color":"#22c55e"},{"id":"bulbasaur_mini","level":"middle","x_mm":47.5,"y_mm":317.85,"z_mm":380.6,"base_diameter_mm":0,"base_height_mm":0,"canopy_w_mm":85.0,"canopy_d_mm":85.0,"height_mm":90.0,"color":"#34d399","glow_color":"#34d399"},{"id":"top_df120_upper_figures","level":"top","x_mm":870.0,"y_mm":417.675,"z_mm":294.875,"base_diameter_mm":0.0,"base_height_mm":0.0,"canopy_w_mm":540.0,"canopy_d_mm":284.65,"height_mm":315.125,"color":"#64748b","glow_color":"#94a3b8"}],"riser_banks":[{"id":"middle_df60_deck_b0","level":"middle","zone":"middle_df60_deck","x_min_mm":8.987499999999997,"x_max_mm":314.9875,"base_z_mm":0.0,"steps":[{"tier":0,"y_front_mm":20.0,"y_back_mm":124.0,"z_top_mm":0.0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":104.0},{"tier":1,"y_front_mm":124.0,"y_back_mm":170.0,"z_top_mm":35.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":44.0}],"cord_notches":[{"statue":"venusaur","x_center_mm":132.0,"width_mm":12.0,"height_mm":8.0,"y_from_mm":124.0,"y_to_mm":170.0,"z_mm":0.0}]},{"id":"middle_df60_deck_b1","level":"middle","zone":"middle_df60_deck","x_min_mm":314.9875,"x_max_mm":541.0125,"base_z_mm":0.0,"steps":[{"tier":0,"y_front_mm":20.0,"y_back_mm":124.0,"z_top_mm":0.0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":104.0},{"tier":1,"y_front_mm":124.0,"y_back_mm":170.0,"z_top_mm":35.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":44.0},{"tier":2,"y_front_mm":170.0,"y_back_mm":236.0,"z_top_mm":100.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":64.0},{"tier":3,"y_front_mm":236.0,"y_back_mm":272.0,"z_top_mm":157.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":34.0},{"tier":4,"y_front_mm":272.0,"y_back_mm":300.0,"z_top_mm":233.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":26.0}],"cord_notches":[]},{"id":"middle_df120_deck_b0","level":"middle","zone":"middle_df120_deck","x_min_mm":612.9875,"x_max_mm":918.9875,"base_z_mm":0.0,"steps":[{"tier":0,"y_front_mm":20.0,"y_back_mm":124.0,"z_top_mm":0.0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":104.0},{"tier":1,"y_front_mm":124.0,"y_back_mm":170.0,"z_top_mm":35.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":44.0},{"tier":2,"y_front_mm":170.0,"y_back_mm":236.0,"z_top_mm":100.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":64.0}],"cord_notches":[{"statue":"blastoise","x_center_mm":732.0,"width_mm":12.0,"height_mm":8.0,"y_from_mm":124.0,"y_to_mm":236.0,"z_mm":0.0}]},{"id":"middle_df120_deck_b1","level":"middle","zone":"middle_df120_deck","x_min_mm":918.9875,"x_max_mm":1527.5125,"base_z_mm":0.0,"steps":[{"tier":0,"y_front_mm":20.0,"y_back_mm":124.0,"z_top_mm":0.0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":104.0},{"tier":1,"y_front_mm":124.0,"y_back_mm":170.0,"z_top_mm":35.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":44.0},{"tier":2,"y_front_mm":170.0,"y_back_mm":236.0,"z_top_mm":100.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":64.0},{"tier":3,"y_front_mm":236.0,"y_back_mm":272.0,"z_top_mm":157.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":34.0},{"tier":4,"y_front_mm":272.0,"y_back_mm":300.0,"z_top_mm":233.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":26.0}],"cord_notches":[]},{"id":"middle_df120_deck_b2","level":"middle","zone":"middle_df120_deck","x_min_mm":1527.5125,"x_max_mm":1757.0125,"base_z_mm":0.0,"steps":[{"tier":0,"y_front_mm":20.0,"y_back_mm":124.0,"z_top_mm":0.0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":104.0},{"tier":1,"y_front_mm":124.0,"y_back_mm":170.0,"z_top_mm":35.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":44.0}],"cord_notches":[{"statue":"charizard","x_center_mm":1653.4,"width_mm":12.0,"height_mm":8.0,"y_from_mm":124.0,"y_to_mm":170.0,"z_mm":0.0}]},{"id":"middle_upper_shelf_df120_b0","level":"middle","zone":"middle_upper_shelf","x_min_mm":612.9875,"x_max_mm":1604.0125,"base_z_mm":380.6,"steps":[{"tier":0,"y_front_mm":280.35,"y_back_mm":336.15000000000003,"z_top_mm":380.6,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":55.80000000000001}],"cord_notches":[]},{"id":"middle_upper_shelf_df60_b0","level":"middle","zone":"middle_upper_shelf","x_min_mm":161.9875,"x_max_mm":541.0125,"base_z_mm":380.6,"steps":[{"tier":0,"y_front_mm":280.35,"y_back_mm":336.15000000000003,"z_top_mm":380.6,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":55.80000000000001}],"cord_notches":[]},{"id":"top_df120_deck_b0","level":"top","zone":"top_df120_deck","x_min_mm":612.9875,"x_max_mm":1148.4875,"base_z_mm":0.0,"steps":[{"tier":0,"y_front_mm":20.0,"y_back_mm":107.0,"z_top_mm":0.0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":87.0},{"tier":1,"y_front_mm":107.0,"y_back_mm":186.0,"z_top_mm":59.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":77.0},{"tier":2,"y_front_mm":186.0,"y_back_mm":242.0,"z_top_mm":125.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":54.0}],"cord_notches":[]},{"id":"top_df120_deck_b1","level":"top","zone":"top_df120_deck","x_min_mm":1148.4875,"x_max_mm":1757.0125,"base_z_mm":0.0,"steps":[{"tier":0,"y_front_mm":20.0,"y_back_mm":107.0,"z_top_mm":0.0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":87.0},{"tier":1,"y_front_mm":107.0,"y_back_mm":186.0,"z_top_mm":59.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":77.0},{"tier":2,"y_front_mm":186.0,"y_back_mm":242.0,"z_top_mm":125.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":54.0},{"tier":3,"y_front_mm":242.0,"y_back_mm":270.0,"z_top_mm":204.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":26.0}],"cord_notches":[]},{"id":"top_df120_upper_shelf_b0","level":"top","zone":"top_df120_upper_shelf","x_min_mm":1145.7375,"x_max_mm":1754.2625,"base_z_mm":294.875,"steps":[{"tier":0,"y_front_mm":280.35,"y_back_mm":356.35,"z_top_mm":294.875,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":76.0},{"tier":1,"y_front_mm":356.35,"y_back_mm":434.35,"z_top_mm":366.875,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":76.0},{"tier":2,"y_front_mm":434.35,"y_back_mm":514.35,"z_top_mm":444.875,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":78.0}],"cord_notches":[]}],"shadow_planes":[{"level":"middle","y_start_mm":275.35,"z_start_mm":355.6,"y_end_mm":560.0,"z_end_mm":88.38870750912236,"led_y_mm":15.0,"led_z_mm":600.0},{"level":"top","y_start_mm":275.35,"z_start_mm":269.875,"y_end_mm":560.0,"z_end_mm":-91.0625120030727,"led_y_mm":15.0,"led_z_mm":600.0}]},"front_peak_max":{"label":"Front Peak Max","summary":{"total_cards":198,"delta_vs_baseline":52,"by_zone":{"middle_df60_deck":30,"middle_df120_deck":69,"middle_upper_shelf":22,"top_df120_deck":53,"top_df120_upper_shelf":24},"max_default_occlusion_pct":31.061936696163112,"full_default_occlusion_pct":31.061936696163112,"min_visible_lit_pct":100.0},"statues":[{"id":"charizard","level":"middle","x_mm":1653.4,"y_mm":440.7,"z_mm":0,"base_diameter_mm":152.4,"base_height_mm":115.0,"canopy_w_mm":203.2,"canopy_d_mm":228.6,"height_mm":330.2,"color":"#f97316","glow_color":"#ff6a00"},{"id":"blastoise","level":"middle","x_mm":732.0,"y_mm":428.0,"z_mm":0,"base_diameter_mm":152.4,"base_height_mm":120.0,"canopy_w_mm":254.0,"canopy_d_mm":254.0,"height_mm":292.1,"color":"#3b82f6","glow_color":"#60a5fa"},{"id":"venusaur","level":"middle","x_mm":132.0,"y_mm":428.0,"z_mm":0,"base_diameter_mm":152.4,"base_height_mm":110.0,"canopy_w_mm":254.0,"canopy_d_mm":254.0,"height_mm":304.8,"color":"#10b981","glow_color":"#22c55e"},{"id":"top_df120_upper_figures","level":"top","x_mm":870.0,"y_mm":417.675,"z_mm":294.875,"base_diameter_mm":0.0,"base_height_mm":0.0,"canopy_w_mm":540.0,"canopy_d_mm":284.65,"height_mm":315.125,"color":"#64748b","glow_color":"#94a3b8"}],"riser_banks":[{"id":"middle_df60_deck_b0","level":"middle","zone":"middle_df60_deck","x_min_mm":11.987499999999997,"x_max_mm":313.9875,"base_z_mm":0,"steps":[{"tier":0,"y_front_mm":16.25,"y_back_mm":57.25,"z_top_mm":0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":41.0},{"tier":1,"y_front_mm":57.25,"y_back_mm":100.25,"z_top_mm":63,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":41.0},{"tier":2,"y_front_mm":100.25,"y_back_mm":145.25,"z_top_mm":126,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":43.0}],"cord_notches":[{"statue":"venusaur","x_center_mm":132.0,"width_mm":12.0,"height_mm":8.0,"y_from_mm":57.25,"y_to_mm":145.25,"z_mm":0}]},{"id":"middle_df60_deck_b1","level":"middle","zone":"middle_df60_deck","x_min_mm":313.9875,"x_max_mm":538.0125,"base_z_mm":0,"steps":[{"tier":0,"y_front_mm":16.25,"y_back_mm":57.25,"z_top_mm":0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":41.0},{"tier":1,"y_front_mm":57.25,"y_back_mm":100.25,"z_top_mm":63,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":41.0},{"tier":2,"y_front_mm":100.25,"y_back_mm":143.25,"z_top_mm":126,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":41.0},{"tier":3,"y_front_mm":143.25,"y_back_mm":186.25,"z_top_mm":186,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":41.0},{"tier":4,"y_front_mm":186.25,"y_back_mm":229.25,"z_top_mm":248,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":41.0},{"tier":5,"y_front_mm":229.25,"y_back_mm":274.25,"z_top_mm":312,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":43.0}],"cord_notches":[]},{"id":"middle_df120_deck_b0","level":"middle","zone":"middle_df120_deck","x_min_mm":619.9875,"x_max_mm":921.9875,"base_z_mm":0,"steps":[{"tier":0,"y_front_mm":16.25,"y_back_mm":57.25,"z_top_mm":0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":41.0},{"tier":1,"y_front_mm":57.25,"y_back_mm":100.25,"z_top_mm":63,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":41.0},{"tier":2,"y_front_mm":100.25,"y_back_mm":145.25,"z_top_mm":126,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":43.0}],"cord_notches":[{"statue":"blastoise","x_center_mm":732.0,"width_mm":12.0,"height_mm":8.0,"y_from_mm":57.25,"y_to_mm":145.25,"z_mm":0}]},{"id":"middle_df120_deck_b1","level":"middle","zone":"middle_df120_deck","x_min_mm":921.9875,"x_max_mm":1523.5125,"base_z_mm":0,"steps":[{"tier":0,"y_front_mm":16.25,"y_back_mm":57.25,"z_top_mm":0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":41.0},{"tier":1,"y_front_mm":57.25,"y_back_mm":100.25,"z_top_mm":63,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":41.0},{"tier":2,"y_front_mm":100.25,"y_back_mm":143.25,"z_top_mm":126,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":41.0},{"tier":3,"y_front_mm":143.25,"y_back_mm":186.25,"z_top_mm":186,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":41.0},{"tier":4,"y_front_mm":186.25,"y_back_mm":229.25,"z_top_mm":248,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":41.0},{"tier":5,"y_front_mm":229.25,"y_back_mm":274.25,"z_top_mm":312,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":43.0}],"cord_notches":[]},{"id":"middle_df120_deck_b2","level":"middle","zone":"middle_df120_deck","x_min_mm":1523.5125,"x_max_mm":1750.0125,"base_z_mm":0,"steps":[{"tier":0,"y_front_mm":16.25,"y_back_mm":57.25,"z_top_mm":0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":41.0},{"tier":1,"y_front_mm":57.25,"y_back_mm":100.25,"z_top_mm":63,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":41.0},{"tier":2,"y_front_mm":100.25,"y_back_mm":145.25,"z_top_mm":126,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":43.0}],"cord_notches":[{"statue":"charizard","x_center_mm":1653.4,"width_mm":12.0,"height_mm":8.0,"y_from_mm":57.25,"y_to_mm":145.25,"z_mm":0}]},{"id":"middle_upper_shelf_df120_b0","level":"middle","zone":"middle_upper_shelf","x_min_mm":619.9875,"x_max_mm":1750.0125,"base_z_mm":380.6,"steps":[{"tier":0,"y_front_mm":280.35,"y_back_mm":336.15000000000003,"z_top_mm":380.6,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":55.80000000000001}],"cord_notches":[]},{"id":"middle_upper_shelf_df60_b0","level":"middle","zone":"middle_upper_shelf","x_min_mm":11.987499999999997,"x_max_mm":538.0125,"base_z_mm":380.6,"steps":[{"tier":0,"y_front_mm":280.35,"y_back_mm":336.15000000000003,"z_top_mm":380.6,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":55.80000000000001}],"cord_notches":[]},{"id":"top_df120_deck_b0","level":"top","zone":"top_df120_deck","x_min_mm":619.9875,"x_max_mm":1148.4875,"base_z_mm":0.0,"steps":[{"tier":0,"y_front_mm":20.0,"y_back_mm":107.0,"z_top_mm":0.0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":87.0},{"tier":1,"y_front_mm":107.0,"y_back_mm":186.0,"z_top_mm":53.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":77.0},{"tier":2,"y_front_mm":186.0,"y_back_mm":242.0,"z_top_mm":112.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":54.0}],"cord_notches":[]},{"id":"top_df120_deck_b1","level":"top","zone":"top_df120_deck","x_min_mm":1148.4875,"x_max_mm":1750.0125,"base_z_mm":0.0,"steps":[{"tier":0,"y_front_mm":20.0,"y_back_mm":107.0,"z_top_mm":0.0,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":87.0},{"tier":1,"y_front_mm":107.0,"y_back_mm":186.0,"z_top_mm":53.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":77.0},{"tier":2,"y_front_mm":186.0,"y_back_mm":242.0,"z_top_mm":112.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":54.0},{"tier":3,"y_front_mm":242.0,"y_back_mm":270.0,"z_top_mm":184.0,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":26.0}],"cord_notches":[]},{"id":"top_df120_upper_shelf_b0","level":"top","zone":"top_df120_upper_shelf","x_min_mm":1149.2375,"x_max_mm":1750.7625,"base_z_mm":294.875,"steps":[{"tier":0,"y_front_mm":280.35,"y_back_mm":356.35,"z_top_mm":294.875,"lip_height_mm":0.0,"lip_depth_mm":0.0,"tread_depth_mm":76.0},{"tier":1,"y_front_mm":356.35,"y_back_mm":434.35,"z_top_mm":360.875,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":76.0},{"tier":2,"y_front_mm":434.35,"y_back_mm":514.35,"z_top_mm":432.875,"lip_height_mm":2.0,"lip_depth_mm":2.0,"tread_depth_mm":78.0}],"cord_notches":[]}],"shadow_planes":[{"level":"middle","y_start_mm":275.35,"z_start_mm":355.6,"y_end_mm":560.0,"z_end_mm":88.38870750912236,"led_y_mm":15.0,"led_z_mm":600.0},{"level":"top","y_start_mm":275.35,"z_start_mm":269.875,"y_end_mm":560.0,"z_end_mm":-91.0625120030727,"led_y_mm":15.0,"led_z_mm":600.0}]}},"audit":{"baseline":{"short_label":"Baseline","mini_policy":"retained on middle shelf","occlusion_limit_pct":25.0,"worst_occlusion_pct":67.6,"passed":false,"tiers":[{"zone":"middle_df60_deck","zone_short":"Mid DF60","section":"middle_df60","tier":0,"y_mm":20.0,"z_mm":0.0,"base_z_mm":0.0,"tread_mm":95.3,"tilt_deg":47.0,"cards":7,"occ_pct":0.0,"full_occ_pct":0.0,"worst_occ_pct":0.0,"lit_pct":100.0,"beam_deg":4.4,"glare_warning":false,"passed":true},{"zone":"middle_df60_deck","zone_short":"Mid DF60","section":"middle_df60","tier":1,"y_mm":115.3,"z_mm":16.6,"base_z_mm":0.0,"tread_mm":95.3,"tilt_deg":55.0,"cards":7,"occ_pct":38.0,"full_occ_pct":38.0,"worst_occ_pct":42.3,"lit_pct":100.0,"beam_deg":13.9,"glare_warning":false,"passed":false},{"zone":"middle_df60_deck","zone_short":"Mid DF60","section":"middle_df60","tier":2,"y_mm":210.7,"z_mm":72.1,"base_z_mm":0.0,"tread_mm":95.3,"tilt_deg":65.0,"cards":7,"occ_pct":12.7,"full_occ_pct":12.7,"worst_occ_pct":16.0,"lit_pct":100.0,"beam_deg":24.8,"glare_warning":false,"passed":true},{"zone":"middle_df60_deck","zone_short":"Mid DF60","section":"middle_df60","tier":3,"y_mm":306.0,"z_mm":116.4,"base_z_mm":0.0,"tread_mm":95.3,"tilt_deg":75.0,"cards":3,"occ_pct":25.9,"full_occ_pct":25.9,"worst_occ_pct":29.8,"lit_pct":100.0,"beam_deg":35.5,"glare_warning":false,"passed":false},{"zone":"middle_df60_deck","zone_short":"Mid DF60","section":"middle_df60","tier":4,"y_mm":401.4,"z_mm":137.5,"base_z_mm":0.0,"tread_mm":95.3,"tilt_deg":82.0,"cards":1,"occ_pct":48.7,"full_occ_pct":48.7,"worst_occ_pct":53.4,"lit_pct":55.8,"beam_deg":44.1,"glare_warning":false,"passed":false},{"zone":"middle_df120_deck","zone_short":"Mid DF120","section":"middle_df120","tier":0,"y_mm":20.0,"z_mm":0.0,"base_z_mm":0.0,"tread_mm":95.3,"tilt_deg":47.0,"cards":15,"occ_pct":0.0,"full_occ_pct":0.0,"worst_occ_pct":0.0,"lit_pct":100.0,"beam_deg":4.4,"glare_warning":false,"passed":true},{"zone":"middle_df120_deck","zone_short":"Mid DF120","section":"middle_df120","tier":1,"y_mm":115.3,"z_mm":16.6,"base_z_mm":0.0,"tread_mm":95.3,"tilt_deg":55.0,"cards":15,"occ_pct":38.0,"full_occ_pct":38.0,"worst_occ_pct":42.3,"lit_pct":100.0,"beam_deg":13.9,"glare_warning":false,"passed":false},{"zone":"middle_df120_deck","zone_short":"Mid DF120","section":"middle_df120","tier":2,"y_mm":210.7,"z_mm":72.1,"base_z_mm":0.0,"tread_mm":95.3,"tilt_deg":65.0,"cards":15,"occ_pct":12.7,"full_occ_pct":12.7,"worst_occ_pct":16.0,"lit_pct":100.0,"beam_deg":24.8,"glare_warning":false,"passed":true},{"zone":"middle_df120_deck","zone_short":"Mid DF120","section":"middle_df120","tier":3,"y_mm":306.0,"z_mm":116.4,"base_z_mm":0.0,"tread_mm":95.3,"tilt_deg":75.0,"cards":6,"occ_pct":25.9,"full_occ_pct":25.9,"worst_occ_pct":29.8,"lit_pct":100.0,"beam_deg":35.5,"glare_warning":false,"passed":false},{"zone":"middle_upper_shelf","zone_short":"Mid Shelf","section":"middle_df120","tier":0,"y_mm":280.4,"z_mm":380.6,"base_z_mm":380.6,"tread_mm":110.9,"tilt_deg":68.0,"cards":9,"occ_pct":0.0,"full_occ_pct":0.0,"worst_occ_pct":0.0,"lit_pct":100.0,"beam_deg":60.0,"glare_warning":true,"passed":true},{"zone":"middle_upper_shelf","zone_short":"Mid Shelf","section":"middle_df60","tier":1,"y_mm":280.4,"z_mm":380.6,"base_z_mm":380.6,"tread_mm":110.9,"tilt_deg":68.0,"cards":5,"occ_pct":0.0,"full_occ_pct":0.0,"worst_occ_pct":0.0,"lit_pct":100.0,"beam_deg":60.0,"glare_warning":true,"passed":true},{"zone":"top_df120_deck","zone_short":"Top Deck","section":"top_df120","tier":0,"y_mm":20.0,"z_mm":0.0,"base_z_mm":0.0,"tread_mm":95.3,"tilt_deg":47.0,"cards":15,"occ_pct":0.0,"full_occ_pct":0.0,"worst_occ_pct":0.0,"lit_pct":100.0,"beam_deg":4.4,"glare_warning":false,"passed":true},{"zone":"top_df120_deck","zone_short":"Top Deck","section":"top_df120","tier":1,"y_mm":115.3,"z_mm":16.6,"base_z_mm":0.0,"tread_mm":95.3,"tilt_deg":55.0,"cards":15,"occ_pct":64.1,"full_occ_pct":64.1,"worst_occ_pct":67.6,"lit_pct":100.0,"beam_deg":13.9,"glare_warning":false,"passed":false},{"zone":"top_df120_deck","zone_short":"Top Deck","section":"top_df120","tier":2,"y_mm":210.7,"z_mm":72.1,"base_z_mm":0.0,"tread_mm":95.3,"tilt_deg":65.0,"cards":15,"occ_pct":32.3,"full_occ_pct":32.3,"worst_occ_pct":34.5,"lit_pct":100.0,"beam_deg":24.8,"glare_warning":false,"passed":false},{"zone":"top_df120_upper_shelf","zone_short":"Top Shelf","section":"top_df120","tier":0,"y_mm":280.4,"z_mm":294.9,"base_z_mm":294.9,"tread_mm":110.9,"tilt_deg":68.0,"cards":8,"occ_pct":0.0,"full_occ_pct":0.0,"worst_occ_pct":0.0,"lit_pct":100.0,"beam_deg":48.8,"glare_warning":false,"passed":true},{"zone":"top_df120_upper_shelf","zone_short":"Top Shelf","section":"top_df120","tier":1,"y_mm":391.2,"z_mm":353.6,"base_z_mm":294.9,"tread_mm":110.9,"tilt_deg":80.0,"cards":3,"occ_pct":51.8,"full_occ_pct":51.8,"worst_occ_pct":56.4,"lit_pct":100.0,"beam_deg":63.7,"glare_warning":true,"passed":false}]},"under_shelf_clean":{"short_label":"Under-Shelf Clean","mini_policy":"retained on middle shelf","occlusion_limit_pct":20.0,"worst_occlusion_pct":25.0,"passed":true,"tiers":[{"zone":"middle_df60_deck","zone_short":"Mid DF60","section":"middle_df60","tier":0,"y_mm":20.0,"z_mm":0.0,"base_z_mm":0.0,"tread_mm":87.0,"tilt_deg":55.0,"cards":7,"occ_pct":0.0,"full_occ_pct":0.0,"worst_occ_pct":0.0,"lit_pct":100.0,"beam_deg":3.8,"glare_warning":false,"passed":true},{"zone":"middle_df60_deck","zone_short":"Mid DF60","section":"middle_df60","tier":1,"y_mm":109.0,"z_mm":46.0,"base_z_mm":0.0,"tread_mm":77.0,"tilt_deg":55.0,"cards":7,"occ_pct":19.9,"full_occ_pct":19.9,"worst_occ_pct":23.7,"lit_pct":100.0,"beam_deg":14.0,"glare_warning":false,"passed":true},{"zone":"middle_df60_deck","zone_short":"Mid DF60","section":"middle_df60","tier":2,"y_mm":188.0,"z_mm":102.0,"base_z_mm":0.0,"tread_mm":197.0,"tilt_deg":55.0,"cards":3,"occ_pct":19.6,"full_occ_pct":19.6,"worst_occ_pct":22.0,"lit_pct":100.0,"beam_deg":24.6,"glare_warning":false,"passed":true},{"zone":"middle_df60_deck","zone_short":"Mid DF60","section":"middle_df60","tier":3,"y_mm":387.0,"z_mm":107.0,"base_z_mm":0.0,"tread_mm":36.0,"tilt_deg":70.0,"cards":3,"occ_pct":13.1,"full_occ_pct":13.1,"worst_occ_pct":23.8,"lit_pct":100.0,"beam_deg":41.7,"glare_warning":false,"passed":true},{"zone":"middle_df120_deck","zone_short":"Mid DF120","section":"middle_df120","tier":0,"y_mm":16.2,"z_mm":0.0,"base_z_mm":0.0,"tread_mm":106.0,"tilt_deg":55.0,"cards":15,"occ_pct":0.0,"full_occ_pct":0.0,"worst_occ_pct":0.0,"lit_pct":100.0,"beam_deg":3.4,"glare_warning":false,"passed":true},{"zone":"middle_df120_deck","zone_short":"Mid DF120","section":"middle_df120","tier":1,"y_mm":122.2,"z_mm":35.0,"base_z_mm":0.0,"tread_mm":106.0,"tilt_deg":60.0,"cards":15,"occ_pct":19.7,"full_occ_pct":19.7,"worst_occ_pct":25.0,"lit_pct":100.0,"beam_deg":14.7,"glare_warning":false,"passed":true},{"zone":"middle_df120_deck","zone_short":"Mid DF120","section":"middle_df120","tier":2,"y_mm":228.2,"z_mm":76.0,"base_z_mm":0.0,"tread_mm":106.0,"tilt_deg":65.0,"cards":11,"occ_pct":19.3,"full_occ_pct":19.3,"worst_occ_pct":24.2,"lit_pct":100.0,"beam_deg":26.7,"glare_warning":false,"passed":true},{"zone":"middle_df120_deck","zone_short":"Mid DF120","section":"middle_df120","tier":3,"y_mm":334.2,"z_mm":122.0,"base_z_mm":0.0,"tread_mm":106.0,"tilt_deg":70.0,"cards":8,"occ_pct":19.4,"full_occ_pct":19.4,"worst_occ_pct":24.1,"lit_pct":100.0,"beam_deg":38.6,"glare_warning":false,"passed":true},{"zone":"middle_upper_shelf","zone_short":"Mid Shelf","section":"middle_df120","tier":0,"y_mm":280.4,"z_mm":380.6,"base_z_mm":380.6,"tread_mm":55.8,"tilt_deg":55.0,"cards":13,"occ_pct":0.0,"full_occ_pct":0.0,"worst_occ_pct":0.0,"lit_pct":100.0,"beam_deg":60.3,"glare_warning":false,"passed":true},{"zone":"middle_upper_shelf","zone_short":"Mid Shelf","section":"middle_df60","tier":1,"y_mm":280.4,"z_mm":380.6,"base_z_mm":380.6,"tread_mm":55.8,"tilt_deg":55.0,"cards":5,"occ_pct":0.0,"full_occ_pct":0.0,"worst_occ_pct":0.0,"lit_pct":100.0,"beam_deg":60.3,"glare_warning":false,"passed":true},{"zone":"top_df120_deck","zone_short":"Top Deck","section":"top_df120","tier":0,"y_mm":20.0,"z_mm":0.0,"base_z_mm":0.0,"tread_mm":87.0,"tilt_deg":50.0,"cards":15,"occ_pct":0.0,"full_occ_pct":0.0,"worst_occ_pct":0.0,"lit_pct":100.0,"beam_deg":4.2,"glare_warning":false,"passed":true},{"zone":"top_df120_deck","zone_short":"Top Deck","section":"top_df120","tier":1,"y_mm":109.0,"z_mm":64.0,"base_z_mm":0.0,"tread_mm":167.0,"tilt_deg":55.0,"cards":15,"occ_pct":19.8,"full_occ_pct":19.8,"worst_occ_pct":21.6,"lit_pct":100.0,"beam_deg":14.5,"glare_warning":false,"passed":true},{"zone":"top_df120_deck","zone_short":"Top Deck","section":"top_df120","tier":2,"y_mm":278.0,"z_mm":131.0,"base_z_mm":0.0,"tread_mm":26.0,"tilt_deg":80.0,"cards":15,"occ_pct":20.0,"full_occ_pct":20.0,"worst_occ_pct":24.3,"lit_pct":100.0,"beam_deg":33.4,"glare_warning":false,"passed":true},{"zone":"top_df120_upper_shelf","zone_short":"Top Shelf","section":"top_df120","tier":0,"y_mm":280.4,"z_mm":294.9,"base_z_mm":294.9,"tread_mm":78.0,"tilt_deg":55.0,"cards":8,"occ_pct":0.0,"full_occ_pct":0.0,"worst_occ_pct":0.0,"lit_pct":100.0,"beam_deg":49.4,"glare_warning":false,"passed":true},{"zone":"top_df120_upper_shelf","zone_short":"Top Shelf","section":"top_df120","tier":1,"y_mm":358.4,"z_mm":370.9,"base_z_mm":294.9,"tread_mm":78.0,"tilt_deg":60.0,"cards":8,"occ_pct":19.4,"full_occ_pct":19.4,"worst_occ_pct":21.1,"lit_pct":100.0,"beam_deg":64.5,"glare_warning":false,"passed":true},{"zone":"top_df120_upper_shelf","zone_short":"Top Shelf","section":"top_df120","tier":2,"y_mm":436.4,"z_mm":453.9,"base_z_mm":294.9,"tread_mm":78.0,"tilt_deg":65.0,"cards":8,"occ_pct":19.2,"full_occ_pct":19.2,"worst_occ_pct":21.3,"lit_pct":100.0,"beam_deg":78.3,"glare_warning":false,"passed":true}]},"balanced_amphitheater":{"short_label":"Balanced","mini_policy":"retained on middle shelf","occlusion_limit_pct":25.0,"worst_occlusion_pct":29.0,"passed":true,"tiers":[{"zone":"middle_df60_deck","zone_short":"Mid DF60","section":"middle_df60","tier":0,"y_mm":20.0,"z_mm":0.0,"base_z_mm":0.0,"tread_mm":104.0,"tilt_deg":70.0,"cards":7,"occ_pct":0.0,"full_occ_pct":0.0,"worst_occ_pct":0.0,"lit_pct":100.0,"beam_deg":2.5,"glare_warning":false,"passed":true},{"zone":"middle_df60_deck","zone_short":"Mid DF60","section":"middle_df60","tier":1,"y_mm":126.0,"z_mm":35.0,"base_z_mm":0.0,"tread_mm":44.0,"tilt_deg":85.0,"cards":7,"occ_pct":22.1,"full_occ_pct":22.1,"worst_occ_pct":29.0,"lit_pct":100.0,"beam_deg":12.8,"glare_warning":false,"passed":true},{"zone":"middle_df60_deck","zone_short":"Mid DF60","section":"middle_df60","tier":2,"y_mm":172.0,"z_mm":100.0,"base_z_mm":0.0,"tread_mm":64.0,"tilt_deg":85.0,"cards":3,"occ_pct":23.3,"full_occ_pct":23.3,"worst_occ_pct":26.3,"lit_pct":100.0,"beam_deg":20.0,"glare_warning":false,"passed":true},{"zone":"middle_df60_deck","zone_short":"Mid DF60","section":"middle_df60","tier":3,"y_mm":238.0,"z_mm":157.0,"base_z_mm":0.0,"tread_mm":34.0,"tilt_deg":85.0,"cards":3,"occ_pct":22.9,"full_occ_pct":22.9,"worst_occ_pct":27.2,"lit_pct":100.0,"beam_deg":30.5,"glare_warning":false,"passed":true},{"zone":"middle_df60_deck","zone_short":"Mid DF60","section":"middle_df60","tier":4,"y_mm":274.0,"z_mm":233.0,"base_z_mm":0.0,"tread_mm":26.0,"tilt_deg":85.0,"cards":3,"occ_pct":21.9,"full_occ_pct":21.9,"worst_occ_pct":23.4,"lit_pct":100.0,"beam_deg":40.3,"glare_warning":false,"passed":true},{"zone":"middle_df120_deck","zone_short":"Mid DF120","section":"middle_df120","tier":0,"y_mm":20.0,"z_mm":0.0,"base_z_mm":0.0,"tread_mm":104.0,"tilt_deg":70.0,"cards":15,"occ_pct":0.0,"full_occ_pct":0.0,"worst_occ_pct":0.0,"lit_pct":100.0,"beam_deg":2.5,"glare_warning":false,"passed":true},{"zone":"middle_df120_deck","zone_short":"Mid DF120","section":"middle_df120","tier":1,"y_mm":126.0,"z_mm":35.0,"base_z_mm":0.0,"tread_mm":44.0,"tilt_deg":85.0,"cards":15,"occ_pct":22.1,"full_occ_pct":22.1,"worst_occ_pct":29.0,"lit_pct":100.0,"beam_deg":12.8,"glare_warning":false,"passed":true},{"zone":"middle_df120_deck","zone_short":"Mid DF120","section":"middle_df120","tier":2,"y_mm":172.0,"z_mm":100.0,"base_z_mm":0.0,"tread_mm":64.0,"tilt_deg":85.0,"cards":12,"occ_pct":23.3,"full_occ_pct":23.3,"worst_occ_pct":26.3,"lit_pct":100.0,"beam_deg":20.0,"glare_warning":false,"passed":true},{"zone":"middle_df120_deck","zone_short":"Mid DF120","section":"middle_df120","tier":3,"y_mm":238.0,"z_mm":157.0,"base_z_mm":0.0,"tread_mm":34.0,"tilt_deg":85.0,"cards":8,"occ_pct":22.9,"full_occ_pct":22.9,"worst_occ_pct":27.2,"lit_pct":100.0,"beam_deg":30.5,"glare_warning":false,"passed":true},{"zone":"middle_df120_deck","zone_short":"Mid DF120","section":"middle_df120","tier":4,"y_mm":274.0,"z_mm":233.0,"base_z_mm":0.0,"tread_mm":26.0,"tilt_deg":85.0,"cards":8,"occ_pct":21.9,"full_occ_pct":21.9,"worst_occ_pct":23.4,"lit_pct":100.0,"beam_deg":40.3,"glare_warning":false,"passed":true},{"zone":"middle_upper_shelf","zone_short":"Mid Shelf","section":"middle_df120","tier":0,"y_mm":280.4,"z_mm":380.6,"base_z_mm":380.6,"tread_mm":55.8,"tilt_deg":55.0,"cards":13,"occ_pct":0.0,"full_occ_pct":0.0,"worst_occ_pct":0.0,"lit_pct":100.0,"beam_deg":60.3,"glare_warning":false,"passed":true},{"zone":"middle_upper_shelf","zone_short":"Mid Shelf","section":"middle_df60","tier":1,"y_mm":280.4,"z_mm":380.6,"base_z_mm":380.6,"tread_mm":55.8,"tilt_deg":55.0,"cards":5,"occ_pct":0.0,"full_occ_pct":0.0,"worst_occ_pct":0.0,"lit_pct":100.0,"beam_deg":60.3,"glare_warning":false,"passed":true},{"zone":"top_df120_deck","zone_short":"Top Deck","section":"top_df120","tier":0,"y_mm":20.0,"z_mm":0.0,"base_z_mm":0.0,"tread_mm":87.0,"tilt_deg":50.0,"cards":15,"occ_pct":0.0,"full_occ_pct":0.0,"worst_occ_pct":0.0,"lit_pct":100.0,"beam_deg":4.2,"glare_warning":false,"passed":true},{"zone":"top_df120_deck","zone_short":"Top Deck","section":"top_df120","tier":1,"y_mm":109.0,"z_mm":59.0,"base_z_mm":0.0,"tread_mm":77.0,"tilt_deg":55.0,"cards":15,"occ_pct":24.9,"full_occ_pct":24.9,"worst_occ_pct":26.9,"lit_pct":100.0,"beam_deg":14.4,"glare_warning":false,"passed":true},{"zone":"top_df120_deck","zone_short":"Top Deck","section":"top_df120","tier":2,"y_mm":188.0,"z_mm":125.0,"base_z_mm":0.0,"tread_mm":54.0,"tilt_deg":70.0,"cards":15,"occ_pct":24.4,"full_occ_pct":24.4,"worst_occ_pct":25.4,"lit_pct":100.0,"beam_deg":24.6,"glare_warning":false,"passed":true},{"zone":"top_df120_deck","zone_short":"Top Deck","section":"top_df120","tier":3,"y_mm":244.0,"z_mm":204.0,"base_z_mm":0.0,"tread_mm":26.0,"tilt_deg":80.0,"cards":8,"occ_pct":24.6,"full_occ_pct":24.6,"worst_occ_pct":25.6,"lit_pct":100.0,"beam_deg":35.1,"glare_warning":false,"passed":true},{"zone":"top_df120_upper_shelf","zone_short":"Top Shelf","section":"top_df120","tier":0,"y_mm":280.4,"z_mm":294.9,"base_z_mm":294.9,"tread_mm":78.0,"tilt_deg":55.0,"cards":8,"occ_pct":19.0,"full_occ_pct":19.0,"worst_occ_pct":21.0,"lit_pct":100.0,"beam_deg":49.4,"glare_warning":false,"passed":true},{"zone":"top_df120_upper_shelf","zone_short":"Top Shelf","section":"top_df120","tier":1,"y_mm":358.4,"z_mm":366.9,"base_z_mm":294.9,"tread_mm":78.0,"tilt_deg":60.0,"cards":8,"occ_pct":23.9,"full_occ_pct":23.9,"worst_occ_pct":25.8,"lit_pct":100.0,"beam_deg":64.0,"glare_warning":false,"passed":true},{"zone":"top_df120_upper_shelf","zone_short":"Top Shelf","section":"top_df120","tier":2,"y_mm":436.4,"z_mm":444.9,"base_z_mm":294.9,"tread_mm":78.0,"tilt_deg":65.0,"cards":8,"occ_pct":24.5,"full_occ_pct":24.5,"worst_occ_pct":26.8,"lit_pct":100.0,"beam_deg":77.2,"glare_warning":false,"passed":true}]},"front_peak_max":{"short_label":"Front Peak Max","mini_policy":"removed from middle shelf","occlusion_limit_pct":31.25,"worst_occlusion_pct":33.4,"passed":true,"tiers":[{"zone":"middle_df60_deck","zone_short":"Mid DF60","section":"middle_df60","tier":0,"y_mm":16.2,"z_mm":0.0,"base_z_mm":0.0,"tread_mm":43.0,"tilt_deg":75.0,"cards":7,"occ_pct":0.0,"full_occ_pct":0.0,"worst_occ_pct":0.0,"lit_pct":100.0,"beam_deg":1.6,"glare_warning":false,"passed":true},{"zone":"middle_df60_deck","zone_short":"Mid DF60","section":"middle_df60","tier":1,"y_mm":59.2,"z_mm":63.0,"base_z_mm":0.0,"tread_mm":43.0,"tilt_deg":80.0,"cards":7,"occ_pct":31.0,"full_occ_pct":31.0,"worst_occ_pct":32.3,"lit_pct":100.0,"beam_deg":6.4,"glare_warning":false,"passed":true},{"zone":"middle_df60_deck","zone_short":"Mid DF60","section":"middle_df60","tier":2,"y_mm":102.2,"z_mm":126.0,"base_z_mm":0.0,"tread_mm":43.0,"tilt_deg":85.0,"cards":7,"occ_pct":30.5,"full_occ_pct":30.5,"worst_occ_pct":32.4,"lit_pct":100.0,"beam_deg":12.4,"glare_warning":false,"passed":true},{"zone":"middle_df60_deck","zone_short":"Mid DF60","section":"middle_df60","tier":3,"y_mm":145.2,"z_mm":186.0,"base_z_mm":0.0,"tread_mm":43.0,"tilt_deg":85.0,"cards":3,"occ_pct":30.9,"full_occ_pct":30.9,"worst_occ_pct":33.4,"lit_pct":100.0,"beam_deg":20.7,"glare_warning":false,"passed":true},{"zone":"middle_df60_deck","zone_short":"Mid DF60","section":"middle_df60","tier":4,"y_mm":188.2,"z_mm":248.0,"base_z_mm":0.0,"tread_mm":43.0,"tilt_deg":85.0,"cards":3,"occ_pct":30.9,"full_occ_pct":30.9,"worst_occ_pct":33.2,"lit_pct":100.0,"beam_deg":31.0,"glare_warning":false,"passed":true},{"zone":"middle_df60_deck","zone_short":"Mid DF60","section":"middle_df60","tier":5,"y_mm":231.2,"z_mm":312.0,"base_z_mm":0.0,"tread_mm":43.0,"tilt_deg":85.0,"cards":3,"occ_pct":30.8,"full_occ_pct":30.8,"worst_occ_pct":32.9,"lit_pct":100.0,"beam_deg":43.6,"glare_warning":false,"passed":true},{"zone":"middle_df120_deck","zone_short":"Mid DF120","section":"middle_df120","tier":0,"y_mm":16.2,"z_mm":0.0,"base_z_mm":0.0,"tread_mm":43.0,"tilt_deg":75.0,"cards":15,"occ_pct":0.0,"full_occ_pct":0.0,"worst_occ_pct":0.0,"lit_pct":100.0,"beam_deg":1.6,"glare_warning":false,"passed":true},{"zone":"middle_df120_deck","zone_short":"Mid DF120","section":"middle_df120","tier":1,"y_mm":59.2,"z_mm":63.0,"base_z_mm":0.0,"tread_mm":43.0,"tilt_deg":80.0,"cards":15,"occ_pct":31.0,"full_occ_pct":31.0,"worst_occ_pct":32.3,"lit_pct":100.0,"beam_deg":6.4,"glare_warning":false,"passed":true},{"zone":"middle_df120_deck","zone_short":"Mid DF120","section":"middle_df120","tier":2,"y_mm":102.2,"z_mm":126.0,"base_z_mm":0.0,"tread_mm":43.0,"tilt_deg":85.0,"cards":15,"occ_pct":30.5,"full_occ_pct":30.5,"worst_occ_pct":32.4,"lit_pct":100.0,"beam_deg":12.4,"glare_warning":false,"passed":true},{"zone":"middle_df120_deck","zone_short":"Mid DF120","section":"middle_df120","tier":3,"y_mm":145.2,"z_mm":186.0,"base_z_mm":0.0,"tread_mm":43.0,"tilt_deg":85.0,"cards":8,"occ_pct":30.9,"full_occ_pct":30.9,"worst_occ_pct":33.4,"lit_pct":100.0,"beam_deg":20.7,"glare_warning":false,"passed":true},{"zone":"middle_df120_deck","zone_short":"Mid DF120","section":"middle_df120","tier":4,"y_mm":188.2,"z_mm":248.0,"base_z_mm":0.0,"tread_mm":43.0,"tilt_deg":85.0,"cards":8,"occ_pct":30.9,"full_occ_pct":30.9,"worst_occ_pct":33.2,"lit_pct":100.0,"beam_deg":31.0,"glare_warning":false,"passed":true},{"zone":"middle_df120_deck","zone_short":"Mid DF120","section":"middle_df120","tier":5,"y_mm":231.2,"z_mm":312.0,"base_z_mm":0.0,"tread_mm":43.0,"tilt_deg":85.0,"cards":8,"occ_pct":30.8,"full_occ_pct":30.8,"worst_occ_pct":32.9,"lit_pct":100.0,"beam_deg":43.6,"glare_warning":false,"passed":true},{"zone":"middle_upper_shelf","zone_short":"Mid Shelf","section":"middle_df120","tier":0,"y_mm":280.4,"z_mm":380.6,"base_z_mm":380.6,"tread_mm":55.8,"tilt_deg":55.0,"cards":15,"occ_pct":23.1,"full_occ_pct":23.1,"worst_occ_pct":26.3,"lit_pct":100.0,"beam_deg":60.3,"glare_warning":false,"passed":true},{"zone":"middle_upper_shelf","zone_short":"Mid Shelf","section":"middle_df60","tier":1,"y_mm":280.4,"z_mm":380.6,"base_z_mm":380.6,"tread_mm":55.8,"tilt_deg":55.0,"cards":7,"occ_pct":23.1,"full_occ_pct":23.1,"worst_occ_pct":26.3,"lit_pct":100.0,"beam_deg":60.3,"glare_warning":false,"passed":true},{"zone":"top_df120_deck","zone_short":"Top Deck","section":"top_df120","tier":0,"y_mm":20.0,"z_mm":0.0,"base_z_mm":0.0,"tread_mm":87.0,"tilt_deg":50.0,"cards":15,"occ_pct":0.0,"full_occ_pct":0.0,"worst_occ_pct":0.0,"lit_pct":100.0,"beam_deg":4.2,"glare_warning":false,"passed":true},{"zone":"top_df120_deck","zone_short":"Top Deck","section":"top_df120","tier":1,"y_mm":109.0,"z_mm":53.0,"base_z_mm":0.0,"tread_mm":77.0,"tilt_deg":55.0,"cards":15,"occ_pct":31.1,"full_occ_pct":31.1,"worst_occ_pct":33.2,"lit_pct":100.0,"beam_deg":14.2,"glare_warning":false,"passed":true},{"zone":"top_df120_deck","zone_short":"Top Deck","section":"top_df120","tier":2,"y_mm":188.0,"z_mm":112.0,"base_z_mm":0.0,"tread_mm":54.0,"tilt_deg":70.0,"cards":15,"occ_pct":30.9,"full_occ_pct":30.9,"worst_occ_pct":32.0,"lit_pct":100.0,"beam_deg":23.9,"glare_warning":false,"passed":true},{"zone":"top_df120_deck","zone_short":"Top Deck","section":"top_df120","tier":3,"y_mm":244.0,"z_mm":184.0,"base_z_mm":0.0,"tread_mm":26.0,"tilt_deg":80.0,"cards":8,"occ_pct":30.8,"full_occ_pct":30.8,"worst_occ_pct":31.8,"lit_pct":100.0,"beam_deg":33.5,"glare_warning":false,"passed":true},{"zone":"top_df120_upper_shelf","zone_short":"Top Shelf","section":"top_df120","tier":0,"y_mm":280.4,"z_mm":294.9,"base_z_mm":294.9,"tread_mm":78.0,"tilt_deg":55.0,"cards":8,"occ_pct":0.0,"full_occ_pct":0.0,"worst_occ_pct":0.0,"lit_pct":100.0,"beam_deg":49.4,"glare_warning":false,"passed":true},{"zone":"top_df120_upper_shelf","zone_short":"Top Shelf","section":"top_df120","tier":1,"y_mm":358.4,"z_mm":360.9,"base_z_mm":294.9,"tread_mm":78.0,"tilt_deg":60.0,"cards":8,"occ_pct":30.6,"full_occ_pct":30.6,"worst_occ_pct":32.8,"lit_pct":100.0,"beam_deg":63.2,"glare_warning":false,"passed":true},{"zone":"top_df120_upper_shelf","zone_short":"Top Shelf","section":"top_df120","tier":2,"y_mm":436.4,"z_mm":432.9,"base_z_mm":294.9,"tread_mm":78.0,"tilt_deg":65.0,"cards":8,"occ_pct":30.8,"full_occ_pct":30.8,"worst_occ_pct":33.3,"lit_pct":100.0,"beam_deg":75.7,"glare_warning":false,"passed":true}]}},"shadow_refs":{"middle_df120":{"y_start":275.35,"z_start":355.6,"y_end":560.0,"z_end":88.389,"z_at_back_raw":88.39},"top_df120":{"y_start":275.35,"z_start":269.88,"y_end":488.184,"z_end":0.0,"z_at_back_raw":-91.06}}}</script>
+<script>
+(function () {
+  const DATA = JSON.parse(document.getElementById("dash-payload").textContent);
+  const SPEC = DATA.spec;
+  const ZONE_COLORS = {
+    middle_df60_deck: "var(--c1)",
+    middle_df120_deck: "var(--c2)",
+    middle_upper_shelf: "var(--c3)",
+    top_df120_deck: "var(--c4)",
+    top_df120_upper_shelf: "var(--c5)"
+  };
+
+  const URL_PARAMS = new URLSearchParams(window.location.search);
+  const INIT_LID = URL_PARAMS.get("layout");
+  let activeId = (INIT_LID && DATA.layouts[INIT_LID]) ? INIT_LID : "baseline";
+
+  function selectLayout(lid, notify) {
+    if (!DATA.layouts[lid]) return;
+    activeId = lid;
+    renderAll();
+    if (notify && window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: "moducase:layoutChanged", layoutId: lid }, "*");
+    }
+  }
+
+  function deltaHtml(d) {
+    if (d > 0) return `<span class="delta-pos">+${d}</span>`;
+    if (d < 0) return `<span class="delta-neg">${d}</span>`;
+    return `<span class="delta-zero">0</span>`;
+  }
+
+  function occClass(occ, lit) {
+    if (lit < 99.9 || occ > SPEC.hard_max_occ_pct) return "pill-bad";
+    if (occ > SPEC.target_occ_pct) return "pill-warn";
+    return "pill-ok";
+  }
+
+  function occColor(occ, lit) {
+    if (lit < 99.9 || occ > SPEC.hard_max_occ_pct) return "var(--bad)";
+    if (occ > SPEC.target_occ_pct) return "var(--warn)";
+    return "var(--ok)";
+  }
+
+  function renderTabs() {
+    const host = document.getElementById("layout-tabs");
+    host.innerHTML = DATA.layout_order.map((lid) => {
+      const l = DATA.layouts[lid];
+      const s = l.summary;
+      const d = s.delta_vs_baseline;
+      const dStr = d > 0 ? `+${d}` : (d === 0 ? "base" : `${d}`);
+      return `<button type="button" role="tab" aria-selected="${lid === activeId}" class="tab-btn${lid === activeId ? " active" : ""}" data-lid="${lid}">`
+        + `<span class="tab-name">${DATA.short_labels[lid]} (${s.total_cards})</span>`
+        + `<span class="tab-sub"><span>${s.max_default_occlusion_pct.toFixed(1)}% occ</span><span>${dStr}</span></span>`
+        + `</button>`;
+    }).join("");
+    host.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => selectLayout(btn.dataset.lid, true));
+    });
+  }
+
+  function renderKpisAndZones() {
+    const l = DATA.layouts[activeId];
+    const s = l.summary;
+    const au = DATA.audit[activeId];
+    const dStr = s.delta_vs_baseline > 0 ? `+${s.delta_vs_baseline} vs baseline`
+      : (s.delta_vs_baseline < 0 ? `${s.delta_vs_baseline} vs baseline` : "Current case baseline");
+    const occCol = occColor(s.max_default_occlusion_pct, s.min_visible_lit_pct);
+    const litCol = s.min_visible_lit_pct < 99.9 ? "var(--bad)" : "var(--ok)";
+
+    document.getElementById("kpi-strip").innerHTML = `
+      <div class="kpi-box">
+        <div class="kpi-lbl">Total Cards</div>
+        <div class="kpi-val">${s.total_cards}</div>
+        <div class="kpi-note">${dStr}</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-lbl">Max Default Occ</div>
+        <div class="kpi-val" style="color:${occCol}">${s.max_default_occlusion_pct.toFixed(1)}%</div>
+        <div class="kpi-note">Limit &le;${au.occlusion_limit_pct}% · Worst ${au.worst_occlusion_pct}%</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-lbl">Full Header Occ</div>
+        <div class="kpi-val">${s.full_default_occlusion_pct.toFixed(1)}%</div>
+        <div class="kpi-note">Includes 610 mm ceiling</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-lbl">Min Visible Lit</div>
+        <div class="kpi-val" style="color:${litCol}">${s.min_visible_lit_pct.toFixed(1)}%</div>
+        <div class="kpi-note">${au.mini_policy}</div>
+      </div>
+    `;
+
+    const baseCounts = SPEC.baseline_counts;
+    document.getElementById("zone-pills").innerHTML = DATA.zone_order.map((z) => {
+      const cnt = (s.by_zone && s.by_zone[z]) || 0;
+      const diff = cnt - (baseCounts[z] || 0);
+      return `<div class="zone-pill">`
+        + `<span class="zlbl"><span class="dot" style="background:${ZONE_COLORS[z]}"></span>${DATA.zone_labels[z]}</span>`
+        + `<span class="zval">${cnt} ${deltaHtml(diff)}</span>`
+        + `</div>`;
+    }).join("");
+  }
+
+  function renderDensityChart() {
+    const W = 700;
+    const labelW = 128;
+    const rightW = 74;
+    const chartW = W - labelW - rightW;
+    const maxCards = 230;
+    const rowH = 24;
+    const rowGap = 9;
+    const topPad = 8;
+    const H = topPad + DATA.layout_order.length * (rowH + rowGap) + 30;
+    const sx = (v) => labelW + (v / maxCards) * chartW;
+    const baseX = sx(SPEC.baseline_counts.total);
+
+    let rowsSvg = "";
+    DATA.layout_order.forEach((lid, i) => {
+      const l = DATA.layouts[lid];
+      const s = l.summary;
+      const y = topPad + i * (rowH + rowGap);
+      const isAct = lid === activeId;
+      let cursor = 0;
+      let segs = "";
+      DATA.zone_order.forEach((z) => {
+        const cnt = (s.by_zone && s.by_zone[z]) || 0;
+        if (!cnt) return;
+        const x0 = sx(cursor);
+        const w = (cnt / maxCards) * chartW;
+        segs += `<rect x="${x0.toFixed(1)}" y="${y}" width="${Math.max(0, w - 1).toFixed(1)}" height="${rowH}" rx="3" fill="${ZONE_COLORS[z]}" opacity="${isAct ? 0.96 : 0.62}" />`;
+        if (w >= 24) {
+          segs += `<text x="${(x0 + w / 2).toFixed(1)}" y="${y + 15.5}" text-anchor="middle" font-size="10" font-weight="700" fill="#090c12">${cnt}</text>`;
+        }
+        cursor += cnt;
+      });
+      const d = s.delta_vs_baseline;
+      const dTxt = d > 0 ? `+${d}` : (d === 0 ? "0" : `${d}`);
+      const hiRect = isAct
+        ? `<rect x="0" y="${y - 3}" width="${W}" height="${rowH + 6}" rx="6" fill="var(--hi)" stroke="var(--brand)" stroke-opacity="0.45" />`
+        : "";
+      rowsSvg += `<g class="bar-row" data-lid="${lid}">${hiRect}`
+        + `<text x="${labelW - 10}" y="${y + 15.5}" text-anchor="end" font-size="11" font-weight="${isAct ? 700 : 500}" fill="${isAct ? "var(--fg)" : "var(--fg-muted)"}">${DATA.short_labels[lid]}</text>`
+        + segs
+        + `<text x="${(sx(s.total_cards) + 7).toFixed(1)}" y="${y + 15.5}" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--fg)">${s.total_cards} <tspan fill="${d > 0 ? "var(--ok)" : "var(--fg-muted)"}" font-size="10">(${dTxt})</tspan></text>`
+        + `</g>`;
+    });
+
+    const legY = H - 10;
+    let legSvg = "";
+    DATA.zone_order.forEach((z, i) => {
+      const lx = labelW + i * 112;
+      legSvg += `<rect x="${lx}" y="${legY - 8}" width="9" height="9" rx="2" fill="${ZONE_COLORS[z]}" />`
+        + `<text x="${lx + 13}" y="${legY}" font-size="10" fill="var(--fg-muted)">${DATA.zone_labels[z]}</text>`;
+    });
+
+    const host = document.getElementById("bar-chart-host");
+    host.innerHTML = `<svg class="svg-responsive" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`
+      + rowsSvg
+      + `<line x1="${baseX.toFixed(1)}" y1="${topPad - 4}" x2="${baseX.toFixed(1)}" y2="${H - 24}" stroke="var(--fg-muted)" stroke-width="1" stroke-dasharray="3 3" opacity="0.7" />`
+      + legSvg
+      + `</svg>`;
+
+    host.querySelectorAll(".bar-row").forEach((g) => {
+      g.addEventListener("click", () => selectLayout(g.dataset.lid, true));
+    });
+  }
+
+  function renderCrossSection(sectionKey, hostId) {
+    const isMid = sectionKey === "middle_df120";
+    const level = isMid ? "middle" : "top";
+    const sh = SPEC.shelves[sectionKey];
+    const sRef = DATA.shadow_refs[sectionKey];
+    const au = DATA.audit[activeId];
+    const layout = DATA.layouts[activeId];
+
+    // Exact to-scale millimeter plot: 0.50 px per mm
+    const W = 700;
+    const H = 376;
+    const sc = 0.50;
+    const ox = 152; // Y=0 (front acrylic)
+    const oz = 342; // Z=0 (felt deck)
+    const px = (yMm) => ox + yMm * sc;
+    const pz = (zMm) => oz - zMm * sc;
+
+    const D = SPEC.depth_mm;
+    const C = SPEC.ceiling_mm;
+    const ledY = SPEC.led.y_mm;
+    const ledZ = SPEC.led.z_mm;
+    const eyeY = SPEC.eye.distance_y_mm;
+    const eyeLocalZ = SPEC.eye.height_mm - SPEC.floors_mm[level];
+
+    // Grid lines every 100mm
+    let grid = "";
+    for (let y = 0; y <= D; y += 100) {
+      const gx = px(y);
+      grid += `<line x1="${gx}" y1="${pz(C)}" x2="${gx}" y2="${pz(0)}" stroke="var(--line)" stroke-width="0.7" />`;
+      grid += `<text x="${gx}" y="${oz + 14}" text-anchor="middle" font-family="var(--mono)" font-size="9" fill="var(--fg-muted)">${y}</text>`;
+    }
+    grid += `<text x="${px(D)}" y="${oz + 14}" text-anchor="middle" font-family="var(--mono)" font-size="9" fill="var(--fg-muted)">${D} mm</text>`;
+
+    for (let z = 0; z <= 600; z += 150) {
+      const gy = pz(z);
+      grid += `<line x1="${px(0)}" y1="${gy}" x2="${px(D)}" y2="${gy}" stroke="var(--line)" stroke-width="0.7" />`;
+      grid += `<text x="${ox - 8}" y="${gy + 3}" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--fg-muted)">${z}</text>`;
+    }
+    grid += `<text x="${ox - 8}" y="${pz(C) + 3}" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--fg-muted)">${C}</text>`;
+
+    // 90-degree LED primary light cone (+-45 deg from vertical) clipped to [0..D] x [0..C]
+    const zConeAtBack = Math.max(0, ledZ - (D - ledY));
+    const yConeAtFloor = Math.min(D, ledY + ledZ);
+    const conePts = [
+      `${px(ledY).toFixed(1)},${pz(ledZ).toFixed(1)}`,
+      `${px(0).toFixed(1)},${pz(ledZ - ledY).toFixed(1)}`,
+      `${px(0).toFixed(1)},${pz(0).toFixed(1)}`,
+      `${px(yConeAtFloor).toFixed(1)},${pz(0).toFixed(1)}`,
+      `${px(D).toFixed(1)},${pz(zConeAtBack).toFixed(1)}`
+    ].join(" ");
+
+    // Half-shelf bottom-rail shadow wedge polygon
+    const shPolyPts = sRef.z_end > 0
+      ? [
+          `${px(sRef.y_start).toFixed(1)},${pz(sRef.z_start).toFixed(1)}`,
+          `${px(D).toFixed(1)},${pz(sRef.z_end).toFixed(1)}`,
+          `${px(D).toFixed(1)},${pz(sh.bottom_z_mm).toFixed(1)}`
+        ].join(" ")
+      : [
+          `${px(sRef.y_start).toFixed(1)},${pz(sRef.z_start).toFixed(1)}`,
+          `${px(sRef.y_end).toFixed(1)},${pz(0).toFixed(1)}`,
+          `${px(D).toFixed(1)},${pz(0).toFixed(1)}`,
+          `${px(D).toFixed(1)},${pz(sh.bottom_z_mm).toFixed(1)}`
+        ].join(" ");
+
+    // Ceiling header sightline ray from Standing Eye (eyeY, eyeLocalZ) through front opening top (0, 610)
+    const hdrSlope = (C - eyeLocalZ) / (0 - eyeY);
+    const hdrYFront = -110;
+    const hdrZFront = C + hdrSlope * hdrYFront;
+    const hdrEntersCase = hdrSlope < 0;
+    const hdrYEnd = hdrEntersCase ? D : 0;
+    const hdrZEnd = hdrEntersCase ? Math.max(0, Math.min(C, C + hdrSlope * D)) : C;
+
+    // Standing eye sightline grazing bottom metal rail (sh.y_front_mm, sh.bottom_z_mm)
+    const railSlope = (sh.bottom_z_mm - eyeLocalZ) / (sh.y_front_mm - eyeY);
+    let railZAtBack = sh.bottom_z_mm + railSlope * (D - sh.y_front_mm);
+    let railYEnd = D;
+    if (railZAtBack < 0) {
+      railYEnd = sh.y_front_mm - sh.bottom_z_mm / railSlope;
+      railZAtBack = 0;
+    } else if (railZAtBack > C) {
+      railYEnd = sh.y_front_mm + (C - sh.bottom_z_mm) / railSlope;
+      railZAtBack = C;
+    }
+    const railYFront = -110;
+    const railZFront = sh.bottom_z_mm + railSlope * (railYFront - sh.y_front_mm);
+
+    // Filter tiers for this section
+    const deckZone = isMid ? "middle_df120_deck" : "top_df120_deck";
+    const shelfZone = isMid ? "middle_upper_shelf" : "top_df120_upper_shelf";
+    const sectionTiers = au.tiers.filter((t) => t.section === sectionKey && (t.zone === deckZone || t.zone === shelfZone));
+
+    // Starter statue silhouettes on Middle DF120
+    let statueSvg = "";
+    const statueNotes = [];
+    if (isMid) {
+      const starters = (layout.statues || []).filter((st) => ["charizard", "blastoise", "venusaur"].includes(st.id));
+      for (const st of starters) {
+        const yC = st.y_mm;
+        const baseHalf = (st.base_diameter_mm || 152.4) / 2;
+        const canHalf = (st.canopy_d_mm || 228.6) / 2;
+        const bH = st.base_height_mm || 115;
+        const tH = st.height_mm;
+        const isRef = st.id === "venusaur";
+        const y0b = Math.max(0, yC - baseHalf);
+        const y1b = Math.min(D, yC + baseHalf);
+        const y0c = Math.max(0, yC - canHalf);
+        const y1c = Math.min(D, yC + canHalf);
+        const pts = [
+          `${px(y0b).toFixed(1)},${pz(0).toFixed(1)}`,
+          `${px(y1b).toFixed(1)},${pz(0).toFixed(1)}`,
+          `${px(y1b).toFixed(1)},${pz(bH).toFixed(1)}`,
+          `${px(y1c).toFixed(1)},${pz(bH + 22).toFixed(1)}`,
+          `${px(y1c).toFixed(1)},${pz(tH).toFixed(1)}`,
+          `${px(y0c).toFixed(1)},${pz(tH).toFixed(1)}`,
+          `${px(y0c).toFixed(1)},${pz(bH + 22).toFixed(1)}`,
+          `${px(y0b).toFixed(1)},${pz(bH).toFixed(1)}`
+        ].join(" ");
+        statueSvg += `<polygon points="${pts}" fill="${st.color}" fill-opacity="${isRef ? 0.08 : 0.16}" stroke="${st.color}" stroke-width="${isRef ? 1 : 1.4}" ${isRef ? 'stroke-dasharray="3 2"' : ""} />`;
+        const inH = (tH / 25.4).toFixed(1).replace(/\.0$/, "");
+        statueNotes.push({ name: st.id[0].toUpperCase() + st.id.slice(1), hIn: inH, yC: Math.round(yC), color: st.color, isRef });
+      }
+    } else {
+      // Top DF120 left upper figure keep-out envelope (exact 315.125 mm height to cabinet ceiling)
+      const fx = px(sh.y_front_mm + 12);
+      const fw = (D - sh.y_front_mm - 24) * sc;
+      const fh = (C - sh.top_z_mm) * sc;
+      statueSvg += `<rect x="${fx.toFixed(1)}" y="${(pz(sh.top_z_mm) - fh).toFixed(1)}" width="${fw.toFixed(1)}" height="${fh.toFixed(1)}" rx="4" fill="var(--c6)" fill-opacity="0.10" stroke="var(--c6)" stroke-width="1" stroke-dasharray="3 3" />`;
+    }
+
+    // Draw riser steps, front retaining lips, and tilted cards matching geometry.py / optics.py
+    let tiersSvg = "";
+    const H_CARD = SPEC.holder.height_mm;
+    const T_CARD = SPEC.holder.thickness_mm;
+
+    for (const zName of [deckZone, shelfZone]) {
+      const zBanks = (layout.riser_banks || []).filter((b) => b.zone === zName && (b.steps || []).length > 0);
+      if (zBanks.length === 0) continue;
+      let mainBank = zBanks[0];
+      let bestElevated = -1;
+      for (const b of zBanks) {
+        const baseZ = b.base_z_mm || 0;
+        const elev = (b.steps || []).filter((st) => st.z_top_mm - baseZ > 0.5).length;
+        if (elev > bestElevated) {
+          bestElevated = elev;
+          mainBank = b;
+        }
+      }
+      const baseZ = mainBank.base_z_mm || 0;
+      for (const step of (mainBank.steps || [])) {
+        const rise = step.z_top_mm - baseZ;
+        if (rise > 0.5) {
+          const sy0 = step.y_front_mm;
+          const sy1 = step.y_back_mm;
+          tiersSvg += `<rect x="${px(sy0).toFixed(1)}" y="${pz(step.z_top_mm).toFixed(1)}" width="${Math.max(1, (sy1 - sy0) * sc).toFixed(1)}" height="${(rise * sc).toFixed(1)}" fill="var(--surface-2)" stroke="var(--fg-muted)" stroke-width="0.9" stroke-opacity="0.7" />`;
+          const lipH = step.lip_height_mm ?? 0;
+          const lipD = step.lip_depth_mm ?? 2.0;
+          if (lipH > 0) {
+            tiersSvg += `<rect x="${px(sy0).toFixed(1)}" y="${pz(step.z_top_mm + lipH).toFixed(1)}" width="${Math.max(0.8, lipD * sc).toFixed(1)}" height="${Math.max(1, lipH * sc).toFixed(1)}" fill="var(--fg-muted)" fill-opacity="0.85" />`;
+          }
+        }
+      }
+    }
+
+    for (const t of sectionTiers) {
+      // Card slab quad
+      const rad = (t.tilt_deg * Math.PI) / 180;
+      const dy = H_CARD * Math.cos(rad);
+      const dz = H_CARD * Math.sin(rad);
+      const ty = T_CARD * Math.sin(rad);
+      const tz = T_CARD * Math.cos(rad);
+      const p0 = [t.y_mm, t.z_mm + tz];
+      const p1 = [t.y_mm + ty, t.z_mm];
+      const p2 = [t.y_mm + ty + dy, t.z_mm + dz];
+      const p3 = [t.y_mm + dy, t.z_mm + tz + dz];
+      const cCol = occColor(t.occ_pct, t.lit_pct);
+      const cardPts = [p0, p1, p2, p3].map((p) => `${px(p[0]).toFixed(1)},${pz(p[1]).toFixed(1)}`).join(" ");
+      tiersSvg += `<polygon points="${cardPts}" fill="${cCol}" fill-opacity="0.88" stroke="#090c12" stroke-width="0.8" />`;
+
+      // Compact non-overlapping tier label cleanly positioned near top edge of card
+      const tagX = p3[1] > 578 ? px(p3[0]) + 11 : px(p3[0]);
+      const tagY = p3[1] > 578 ? pz(p3[1]) + 7 : pz(p3[1]) - 4;
+      const prefix = t.zone === deckZone ? "D" : "S";
+      tiersSvg += `<text x="${tagX.toFixed(1)}" y="${tagY.toFixed(1)}" text-anchor="middle" font-family="var(--mono)" font-size="8.5" font-weight="700" fill="var(--fg)">${prefix}${t.tier}</text>`;
+    }
+
+    // Right-hand structured callout column (x = 456..692) — guaranteed zero overlap!
+    let notesSvg = "";
+    let ny = 42;
+    const addNoteHead = (txt) => {
+      notesSvg += `<text x="456" y="${ny}" font-size="10" font-weight="700" fill="var(--fg)">${txt}</text>`;
+      ny += 14;
+    };
+    const addNoteLine = (dotCol, txt) => {
+      notesSvg += `<circle cx="460" cy="${ny - 3.5}" r="3" fill="${dotCol}" />`
+        + `<text x="469" y="${ny}" font-family="var(--mono)" font-size="9.5" fill="var(--fg-muted)">${txt}</text>`;
+      ny += 13;
+    };
+
+    addNoteHead("Optics &amp; Sightlines");
+    addNoteLine("var(--warn)", `LED 90° cone (Y=15, Z=600)`);
+    addNoteLine("var(--bad)", sRef.z_end > 0 ? `Rail shadow: Z=${Math.round(sRef.z_end)}mm @ back` : `Rail shadow hits deck Y=${Math.round(sRef.y_end)}mm`);
+    addNoteLine("var(--c1)", `Header ray (610mm) · Eye ${Math.round(eyeLocalZ)}mm`);
+
+    ny += 6;
+    addNoteHead("Tiers (Tilt / Rise / Occ)");
+    for (const t of sectionTiers) {
+      const prefix = t.zone === deckZone ? "D" : "S";
+      const rise = Math.round(t.z_mm - t.base_z_mm);
+      const col = occColor(t.occ_pct, t.lit_pct);
+      const warnTag = t.glare_warning ? " glare" : (t.lit_pct < 99.9 ? ` ${t.lit_pct}%lit` : "");
+      addNoteLine(col, `${prefix}${t.tier} ${t.tilt_deg}° +${rise}mm · ${t.occ_pct}% occ${warnTag}`);
+    }
+
+    ny += 6;
+    if (isMid) {
+      addNoteHead("Starter Statues (6\" Bases)");
+      for (const sn of statueNotes) {
+        const refTag = sn.isRef ? " (DF60)" : "";
+        addNoteLine(sn.color, `${sn.name} ${sn.hIn}" @ Y=${sn.yC}mm${refTag}`);
+      }
+    } else {
+      addNoteHead("Top Upper Shelf Split");
+      addNoteLine("var(--c6)", "Left X=600–1140: Figures");
+      addNoteLine("var(--c5)", "Right X=1140–1760: Cards");
+    }
+
+    // Standing eye badge anchored in open bottom-left margin (zero sightline overlap)
+    const eyeBadgeY = 270;
+    const eyeHIn = (SPEC.eye.height_mm / 25.4).toFixed(1).replace(/\.0$/, "");
+    const eyeDIn = Math.round(-SPEC.eye.distance_y_mm / 25.4);
+    const eyeYMm = Math.round(SPEC.eye.distance_y_mm);
+    const leftEyeCallout = `
+      <rect x="8" y="${eyeBadgeY - 22}" width="122" height="46" rx="6" fill="var(--surface-2)" stroke="var(--line)" />
+      <text x="16" y="${eyeBadgeY - 7}" font-size="9.5" font-weight="700" fill="var(--fg)">Standing Eye ${eyeHIn}"</text>
+      <text x="16" y="${eyeBadgeY + 6}" font-family="var(--mono)" font-size="9" fill="var(--fg-muted)">@ ${eyeDIn}" front (${eyeYMm}mm)</text>
+      <text x="16" y="${eyeBadgeY + 18}" font-family="var(--mono)" font-size="9" fill="var(--c1)">Local Z = ${Math.round(eyeLocalZ)} mm</text>
+    `;
+
+    // Clip interior optical overlays cleanly to the cabinet bounds
+    const clipId = `clip-${sectionKey}`;
+    const svg = `<svg class="svg-responsive" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <clipPath id="${clipId}">
+          <rect x="${px(0)}" y="${pz(C)}" width="${D * sc}" height="${C * sc}" />
+        </clipPath>
+      </defs>
+
+      <!-- Cabinet background & grid -->
+      <rect x="${px(0)}" y="${pz(C)}" width="${D * sc}" height="${C * sc}" fill="var(--surface-2)" fill-opacity="0.35" />
+      ${grid}
+
+      <!-- Clipped interior optics: 90 deg cone + rail shadow wedge -->
+      <g clip-path="url(#${clipId})">
+        <polygon points="${conePts}" fill="var(--warn)" fill-opacity="0.11" />
+        <line x1="${px(ledY).toFixed(1)}" y1="${pz(ledZ).toFixed(1)}" x2="${px(D).toFixed(1)}" y2="${pz(zConeAtBack).toFixed(1)}" stroke="var(--warn)" stroke-width="1" stroke-dasharray="4 3" opacity="0.7" />
+        <polygon points="${shPolyPts}" fill="var(--bad)" fill-opacity="0.18" />
+        <line x1="${px(ledY).toFixed(1)}" y1="${pz(ledZ).toFixed(1)}" x2="${px(sRef.y_end).toFixed(1)}" y2="${pz(sRef.z_end).toFixed(1)}" stroke="var(--bad)" stroke-width="1.4" stroke-dasharray="5 3" />
+      </g>
+
+      <!-- Standing eye sightlines (header 610mm & rail grazing) -->
+      <line x1="${px(hdrYFront).toFixed(1)}" y1="${Math.max(12, pz(hdrZFront)).toFixed(1)}" x2="${px(hdrYEnd).toFixed(1)}" y2="${pz(hdrZEnd).toFixed(1)}" stroke="var(--c1)" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.85" />
+      <line x1="${px(railYFront).toFixed(1)}" y1="${Math.max(12, Math.min(350, pz(railZFront))).toFixed(1)}" x2="${px(railYEnd).toFixed(1)}" y2="${pz(railZAtBack).toFixed(1)}" stroke="var(--c3)" stroke-width="1.1" stroke-dasharray="2 3" opacity="0.85" />
+
+      <!-- Statues / keep-out silhouettes -->
+      ${statueSvg}
+
+      <!-- Back half-shelf (25mm black rail + 5mm acrylic) -->
+      <rect x="${px(sh.y_front_mm).toFixed(1)}" y="${pz(sh.top_z_mm).toFixed(1)}" width="${((D - sh.y_front_mm) * sc).toFixed(1)}" height="${(sh.rim_mm * sc).toFixed(1)}" fill="var(--fg)" fill-opacity="0.22" stroke="var(--fg)" stroke-width="1.4" />
+      <line x1="${px(sh.y_front_mm).toFixed(1)}" y1="${pz(sh.top_z_mm).toFixed(1)}" x2="${px(D).toFixed(1)}" y2="${pz(sh.top_z_mm).toFixed(1)}" stroke="var(--brand)" stroke-width="2" />
+
+      <!-- Riser blocks & tilted cards -->
+      ${tiersSvg}
+
+      <!-- LED strip indicator -->
+      <rect x="${(px(ledY) - 4).toFixed(1)}" y="${(pz(ledZ) - 3).toFixed(1)}" width="8" height="5" rx="1.5" fill="var(--warn)" />
+
+      <!-- Cabinet perimeter frame -->
+      <rect x="${px(0)}" y="${pz(C)}" width="${D * sc}" height="${C * sc}" fill="none" stroke="var(--fg)" stroke-width="1.6" />
+      <line x1="${px(0)}" y1="${pz(C)}" x2="${px(0)}" y2="${pz(0)}" stroke="var(--brand)" stroke-width="1.8" stroke-opacity="0.65" />
+
+      <!-- Axis labels -->
+      <text x="${px(D / 2)}" y="${H - 6}" text-anchor="middle" font-size="10" fill="var(--fg-muted)">Depth Y (mm) · 0 = Front Acrylic · 560 = Back Wall</text>
+      <text x="12" y="${pz(C) - 8}" font-size="9.5" fill="var(--fg-muted)">Z (mm)</text>
+      <text x="${px(0) + 4}" y="${pz(C) - 8}" font-family="var(--mono)" font-size="9.5" fill="var(--fg-muted)">Header 610mm · LED (15,600)</text>
+
+      ${leftEyeCallout}
+      ${notesSvg}
+    </svg>`;
+
+    document.getElementById(hostId).innerHTML = svg;
+  }
+
+  function renderTable() {
+    const au = DATA.audit[activeId];
+    const tbody = document.getElementById("tier-tbody");
+    tbody.innerHTML = au.tiers.map((t) => {
+      const oCls = occClass(t.occ_pct, t.lit_pct);
+      const lCls = t.lit_pct < 99.9 ? "pill-bad" : "pill-ok";
+      const extra = t.glare_warning ? " ⚠" : (t.full_occ_pct > t.occ_pct + 0.5 ? ` (${t.full_occ_pct}%)` : "");
+      return `<tr>
+        <td>${t.zone_short}</td>
+        <td style="font-family:var(--mono);color:var(--fg-muted)">T${t.tier}</td>
+        <td class="num">${t.y_mm.toFixed(1)}</td>
+        <td class="num">${t.z_mm.toFixed(1)}</td>
+        <td class="num">${t.tread_mm.toFixed(0)}</td>
+        <td class="num">${t.tilt_deg}°</td>
+        <td class="num" style="font-weight:700">${t.cards}</td>
+        <td class="num"><span class="pill ${oCls}">${t.occ_pct.toFixed(1)}%${extra}</span></td>
+        <td class="num"><span class="pill ${lCls}">${t.lit_pct.toFixed(0)}%</span></td>
+      </tr>`;
+    }).join("");
+  }
+
+  function renderMetaHeaders() {
+    const eyeHIn = (SPEC.eye.height_mm / 25.4).toFixed(1).replace(/\.0$/, "");
+    const eyeDIn = Math.round(-SPEC.eye.distance_y_mm / 25.4);
+    const riserTag = SPEC.base_riser_mm
+      ? ` · ${(SPEC.base_riser_mm / 25.4).toFixed(1).replace(/\.0$/, "")}" Riser`
+      : "";
+    document.getElementById("mid-meta").textContent =
+      `Eye ${eyeHIn}"@${eyeDIn}"${riserTag} · 90° LED · Statues to scale`;
+    document.getElementById("top-meta").textContent =
+      `Eye ${eyeHIn}"@${eyeDIn}"${riserTag} · Left Upper Figures X=600–1140`;
+    document.getElementById("table-meta").textContent =
+      `Pro-Mold ES20 · BCW 2-Piece Stands · Standing ${eyeHIn}"@${eyeDIn}"`;
+  }
+
+  function renderAll() {
+    renderMetaHeaders();
+    renderTabs();
+    renderKpisAndZones();
+    renderDensityChart();
+    renderCrossSection("middle_df120", "svg-middle-host");
+    renderCrossSection("top_df120", "svg-top-host");
+    renderTable();
+  }
+
+  window.addEventListener("message", (ev) => {
+    const d = ev.data;
+    if (d && d.type === "moducase:setLayout" && d.layoutId && d.layoutId !== activeId) {
+      selectLayout(d.layoutId, false);
+    }
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
